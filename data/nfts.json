@@ -1,40 +1,120 @@
 {
-  "updatedAt": "2026-12-20T19:36:41.415Z",
+  "updatedAt": "2026-12-20T19:37:26.733Z",
   "chains": {
-    "ethereum": {
-      "name": "CryptoPunks",
-      "volume": 89.38,
-      "floor": 28,
-      "symbol": "ETH",
-      "sales": 3
-    },
-    "base": {
-      "name": "sAERO",
-      "volume": 1.25,
-      "floor": 0.0005,
-      "symbol": "ETH",
-      "sales": 1
-    },
-    "ink": {
-      "name": "QUOTRONS",
-      "volume": 11.84,
-      "floor": 1.78,
-      "symbol": "ETH",
-      "sales": 6
-    },
-    "robinhood": {
-      "name": "Miami Nights: Players",
-      "volume": 4.699,
-      "floor": 0.00248,
-      "symbol": "ETH",
-      "sales": 5291
-    },
-    "bnb": {
-      "name": "Chainworks: OpenSea x BNB",
-      "volume": 0.4617,
-      "floor": 0.03385,
-      "symbol": "BNB",
-      "sales": 50
-    }
+    "ethereum": [
+      {
+        "name": "CryptoPunks",
+        "volume": 89.38,
+        "floor": 28,
+        "symbol": "ETH",
+        "sales": 3
+      },
+      {
+        "name": "Bored Ape Yacht Club",
+        "volume": 61.03,
+        "floor": 5.87,
+        "symbol": "ETH",
+        "sales": 9
+      },
+      {
+        "name": "PrePunks (Wrapped)",
+        "volume": 42.03,
+        "floor": 2.15,
+        "symbol": "ETH",
+        "sales": 18
+      }
+    ],
+    "base": [
+      {
+        "name": "sAERO",
+        "volume": 1.25,
+        "floor": 0.0005,
+        "symbol": "ETH",
+        "sales": 1
+      },
+      {
+        "name": "Regenerates",
+        "volume": 0.6368,
+        "floor": 0.0679,
+        "symbol": "ETH",
+        "sales": 9
+      },
+      {
+        "name": "Bario DMG-01",
+        "volume": 0.3554,
+        "floor": null,
+        "symbol": "ETH",
+        "sales": 15
+      }
+    ],
+    "ink": [
+      {
+        "name": "QUOTRONS",
+        "volume": 11.84,
+        "floor": 1.78,
+        "symbol": "ETH",
+        "sales": 6
+      },
+      {
+        "name": "Templars of the Storm",
+        "volume": 8.657,
+        "floor": 0.81,
+        "symbol": "ETH",
+        "sales": 13
+      },
+      {
+        "name": "Inkcelss",
+        "volume": 7.604,
+        "floor": 0.0012,
+        "symbol": "ETH",
+        "sales": 17831
+      }
+    ],
+    "robinhood": [
+      {
+        "name": "Miami Nights: Players",
+        "volume": 4.699,
+        "floor": 0.00248,
+        "symbol": "ETH",
+        "sales": 5291
+      },
+      {
+        "name": "Mutant Broker Apes",
+        "volume": 3.772,
+        "floor": 0.179,
+        "symbol": "ETH",
+        "sales": 20
+      },
+      {
+        "name": "Vaultlings",
+        "volume": 3.431,
+        "floor": 0.07784,
+        "symbol": "ETH",
+        "sales": 45
+      }
+    ],
+    "bnb": [
+      {
+        "name": "Chainworks: OpenSea x BNB",
+        "volume": 0.4617,
+        "floor": 0.03385,
+        "symbol": "BNB",
+        "sales": 50
+      },
+      {
+        "name": "The Master",
+        "volume": 0.1404,
+        "floor": 0.00143,
+        "symbol": "BNB",
+        "sales": 459
+      },
+      {
+        "name": "Agentic Mining Codex",
+        "volume": 0.09329,
+        "floor": 0.5,
+        "symbol": "BNB",
+        "sales": 1
+      }
+    ]
   }
 }

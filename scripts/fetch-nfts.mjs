@@ -1,10 +1,9 @@
-// Builds data/nfts.json: for each chain, the NFT collection with the highest 24h trading volume.
+// Builds data/nfts.json: for each chain, the top NFT collections by 24h trading volume.
 // Runs in GitHub Actions (hourly). Needs OPENSEA_API_KEY.
 //
 // Per chain the value is:
-//   { name, volume, floor, symbol, sales }  top collection
-//   false                                   no NFT trading in the last 24h
-//   null                                    source unavailable (missing key, unsupported chain, error)
+//   [{ name, volume, floor, symbol, sales }, ...]  top collections by 24h volume ([] = no trading)
+//   null                                           source unavailable (missing key, unsupported chain, error)
 
 import { writeFile, mkdir } from "node:fs/promises";
 
@@ -32,23 +31,32 @@ async function os(path) {
   throw new Error("rate limited " + path);
 }
 
-async function topCollection(slugs) {
+const TOP_N = 3;
+
+async function collectionStats(c) {
+  const st = await os(`/collections/${encodeURIComponent(c.collection)}/stats`);
+  const day = (st.intervals || []).find(i => i.interval === "one_day") || {};
+  if (!day.volume) return null;
+  return {
+    name: c.name || c.collection,
+    volume: round(day.volume),
+    floor: st.total?.floor_price ? round(st.total.floor_price) : null,
+    symbol: st.total?.floor_price_symbol || st.total?.volume_symbol || "",
+    sales: day.sales ?? null,
+  };
+}
+
+async function topCollections(slugs) {
   let lastErr;
   for (const chain of slugs) {
     try {
-      const t = await os(`/collections/top?chains=${chain}&sort_by=one_day_volume&limit=1`);
-      const c = t.collections?.[0];
-      if (!c) return false;
-      const st = await os(`/collections/${encodeURIComponent(c.collection)}/stats`);
-      const day = (st.intervals || []).find(i => i.interval === "one_day") || {};
-      if (!day.volume) return false;
-      return {
-        name: c.name || c.collection,
-        volume: round(day.volume),
-        floor: st.total?.floor_price ? round(st.total.floor_price) : null,
-        symbol: st.total?.floor_price_symbol || st.total?.volume_symbol || "",
-        sales: day.sales ?? null,
-      };
+      const t = await os(`/collections/top?chains=${chain}&sort_by=one_day_volume&limit=${TOP_N}`);
+      const list = [];
+      for (const c of t.collections || []) {
+        const s = await collectionStats(c).catch(e => (console.warn(chain, c.collection, e.message), null));
+        if (s) list.push(s);
+      }
+      return list.sort((a, b) => b.volume - a.volume);
     } catch (e) {
       lastErr = e;
     }
@@ -59,7 +67,7 @@ async function topCollection(slugs) {
 const chains = {};
 for (const [id, slugs] of Object.entries(CHAINS)) {
   if (!KEY) { chains[id] = null; continue; }
-  try { chains[id] = await topCollection(slugs); }
+  try { chains[id] = await topCollections(slugs); }
   catch (e) { console.warn(id, e.message); chains[id] = null; }
 }
 if (!KEY) console.warn("OPENSEA_API_KEY missing: NFT data skipped");

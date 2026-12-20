@@ -65,3 +65,5 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .stack > p { flex: none; }
 .nft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
 .nft-grid .value { font-size: 15px; }
+.stack > .card .nft:first-of-type { border-top: none; padding-top: 0; }
+.nft-row span { white-space: nowrap; }

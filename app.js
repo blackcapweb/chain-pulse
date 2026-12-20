@@ -193,16 +193,18 @@ async function loadNfts() {
     return;
   }
   const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
-    const n = data.chains?.[c.id];
-    if (n === undefined || n === null) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
-    if (n === false) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
-    const sym = " " + (n.symbol || "");
-    return el("div", { class: "card" }, chainHead(c),
-      el("div", { class: "nft-name" }, n.name),
-      el("div", { class: "nft-grid" },
-        stat("24s hacim", n.volume == null ? "—" : n.volume + sym),
-        stat("Floor", n.floor == null ? "—" : n.floor + sym),
-        stat("24s satış", fmtInt(n.sales))));
+    const list = data.chains?.[c.id];
+    if (!Array.isArray(list)) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
+    if (!list.length) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
+    return el("div", { class: "card" }, chainHead(c), ...list.map((n, i) => {
+      const sym = " " + (n.symbol || "");
+      return el("div", { class: "nft" },
+        el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
+        el("div", { class: "nft-row" },
+          el("span", {}, "Hacim: " + (n.volume == null ? "—" : n.volume + sym)),
+          el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + sym)),
+          el("span", {}, "Satış: " + fmtInt(n.sales))));
+    }));
   });
   const when = data.updatedAt ? "Güncelleme: " + new Date(data.updatedAt).toLocaleTimeString("tr-TR") : "";
   box.replaceChildren(el("p", { class: "note" }, when), ...cards);
