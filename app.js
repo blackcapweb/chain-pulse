@@ -6,6 +6,9 @@ const CHAINS = [
   { id: "arbitrum",  name: "Arbitrum",        color: "#28a0f0", explorer: "https://arbitrum.blockscout.com",          rpc: "https://arb1.arbitrum.io/rpc",          llama: "arbitrum" },
   { id: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
   { id: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
+  { id: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon-bor-rpc.publicnode.com", llama: "polygon", coin: "POL" },
+  { id: "avalanche", name: "Avalanche",       color: "#e84142",                                                rpc: "https://avalanche-c-chain-rpc.publicnode.com", llama: "avalanche", coin: "AVAX", estimateTx: true },
+  { id: "solana",    name: "Solana",          color: "#14f195", solana: "https://solana-rpc.publicnode.com",    llama: "solana", coin: "SOL" },
   { id: "bnb",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB", estimateTx: true },
   { id: "hyperliquid", name: "Hyperliquid",   color: "#50e3c2",                                                rpc: "https://rpc.hyperliquid.xyz/evm",     llama: "hyperliquid l1", coin: "HYPE", estimateTx: true },
   { id: "apechain",  name: "ApeChain",        color: "#9db8ff",                                                rpc: "https://rpc.apechain.com/http",       llama: "apechain", coin: "APE", estimateTx: true },
@@ -63,8 +66,7 @@ function el(tag, attrs = {}, ...children) {
 }
 
 // ---------- data loaders ----------
-let ethUsd = null; // ETH price, from the explorer stats
-const coinUsd = {}; // non-ETH gas coin prices (BNB, HYPE, APE), from Coinbase
+const coinUsd = {}; // gas coin prices in USD: ETH/POL from explorer stats, others from Coinbase
 
 async function rpc(url, calls) {
   const ctrl = new AbortController();
@@ -85,7 +87,7 @@ async function loadEvmGas(c) {
   const base = parseInt(result.baseFeePerGas.at(-1), 16) / 1e9;
   const tips = result.reward.map(x => parseInt(x[0], 16) / 1e9).sort((a, b) => a - b);
   const gwei = base + tips[Math.floor(tips.length / 2)];
-  const usd = c.coin ? coinUsd[c.coin] : ethUsd;
+  const usd = coinUsd[c.coin || "ETH"];
   state[c.id].gas = fmtGwei(gwei);
   state[c.id].transferUsd = usd ? gwei * 1e-9 * ETH_TRANSFER_GAS * usd : null;
   state[c.id].gasErr = null;
@@ -114,6 +116,34 @@ async function estimateTxToday(c) {
   state[c.id].txEstimated = true;
 }
 
+// Solana: fee = 5,000 lamports base per signature + median priority fee for a simple transfer (~450 compute units)
+const SOL_TRANSFER_CU = 450;
+async function loadSolanaGas(c) {
+  const [fees] = await rpc(c.solana, [["getRecentPrioritizationFees", []]]);
+  const p = fees.map(f => f.prioritizationFee).sort((a, b) => a - b);
+  const microLamportsPerCu = p[Math.floor(p.length / 2)] || 0;
+  const lamports = 5000 + microLamportsPerCu * SOL_TRANSFER_CU / 1e6;
+  state[c.id].gas = Math.round(lamports).toLocaleString("tr-TR") + " lamport";
+  state[c.id].transferUsd = coinUsd.SOL ? lamports / 1e9 * coinUsd.SOL : null;
+  state[c.id].gasErr = null;
+}
+
+// Solana tx today: per-minute performance samples (non-vote tx) cover at most the last 12 hours;
+// beyond that, the average rate is extended to the full day so far (marked as estimate).
+async function loadSolanaTx(c) {
+  const [samples] = await rpc(c.solana, [["getRecentPerformanceSamples", [720]]]);
+  const midnight = new Date(); midnight.setUTCHours(0, 0, 0, 0);
+  const secsToday = (Date.now() - midnight.getTime()) / 1000;
+  let secs = 0, tx = 0;
+  for (const s of samples) {
+    if (secs >= secsToday) break;
+    secs += s.samplePeriodSecs;
+    tx += s.numNonVoteTransactions ?? s.numTransactions;
+  }
+  state[c.id].txToday = secs < secsToday ? tx * secsToday / secs : tx;
+  state[c.id].txEstimated = secs < secsToday;
+}
+
 async function loadCoinPrice(coin) {
   const d = await getJSON("https://api.coinbase.com/v2/prices/" + coin + "-USD/spot");
   coinUsd[coin] = Number(d.data.amount);
@@ -121,7 +151,7 @@ async function loadCoinPrice(coin) {
 
 async function loadEvmStats(c) {
   const s = await getJSON(c.explorer + "/api/v2/stats");
-  if (Number(s.coin_price)) ethUsd = Number(s.coin_price);
+  if (Number(s.coin_price)) coinUsd[c.coin || "ETH"] = Number(s.coin_price);
   state[c.id].txToday = Number(s.transactions_today);
 }
 
@@ -152,7 +182,7 @@ async function loadDex(c) {
 
 async function refreshGas() {
   await Promise.all(CHAINS.map(c =>
-    (c.id === "bitcoin" ? loadBitcoinGas() : loadEvmGas(c)).catch(e => (state[c.id].gasErr = e.message))
+    (c.id === "bitcoin" ? loadBitcoinGas() : c.solana ? loadSolanaGas(c) : loadEvmGas(c)).catch(e => (state[c.id].gasErr = e.message))
   ));
   renderChains();
   document.getElementById("updated").textContent =
@@ -163,8 +193,9 @@ async function refreshSlow() {
   await Promise.all([
     loadBitcoinTx().catch(() => {}),
     ...CHAINS.filter(c => c.explorer).map(c => loadEvmStats(c).catch(() => {})),
+    ...CHAINS.filter(c => c.solana).map(c => loadSolanaTx(c).catch(() => {})),
     ...CHAINS.filter(c => c.estimateTx).map(c => estimateTxToday(c).catch(() => {})),
-    ...[...new Set(CHAINS.map(c => c.coin).filter(Boolean))].map(coin => loadCoinPrice(coin).catch(() => {})),
+    ...[...new Set(CHAINS.filter(c => c.coin && !c.explorer).map(c => c.coin))].map(coin => loadCoinPrice(coin).catch(() => {})),
     ...CHAINS.map(c => loadDex(c).catch(() => (state[c.id].dex = null))),
   ]);
   renderChains();
@@ -222,7 +253,8 @@ async function loadNfts() {
 
 // ---------- start ----------
 renderChains();
-refreshSlow().then(refreshGas); // stats first, so the ETH price is known for transfer costs
+refreshGas();
+refreshSlow().then(refreshGas); // again once prices are in, so transfer costs show
 loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);
