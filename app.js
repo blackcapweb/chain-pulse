@@ -198,7 +198,7 @@ async function loadNfts() {
     if (!list.length) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
     return el("div", { class: "card" }, chainHead(c), ...list.map((n, i) => {
       const sym = " " + (n.symbol || "");
-      return el("div", { class: "nft" },
+      return el("div", { class: "nft rank-" + (i + 1) },
         el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
         el("div", { class: "nft-row" },
           el("span", {}, "Hacim: " + (n.volume == null ? "—" : n.volume + sym)),
