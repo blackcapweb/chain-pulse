@@ -2,11 +2,11 @@
 
 const CHAINS = [
   { id: "ethereum", icon: "ethereum",  name: "Ethereum",        color: "#8a92b2", explorer: "https://eth.blockscout.com",              rpc: "https://ethereum-rpc.publicnode.com",   llama: "ethereum" },
-  { id: "base", icon: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org",              llama: "base" },
+  { id: "base", icon: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org", histRpc: "https://base-rpc.publicnode.com",              llama: "base" },
   { id: "arbitrum", icon: "arbitrum",  name: "Arbitrum",        color: "#28a0f0", explorer: "https://arbitrum.blockscout.com",          rpc: "https://arb1.arbitrum.io/rpc",          llama: "arbitrum" },
   { id: "ink", icon: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
   { id: "robinhood", icon: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
-  { id: "polygon", icon: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon-bor-rpc.publicnode.com", llama: "polygon", coin: "POL" },
+  { id: "polygon", icon: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon-bor-rpc.publicnode.com", histRpc: "https://polygon.drpc.org", llama: "polygon", coin: "POL" },
   { id: "avalanche", icon: "avalanche", name: "Avalanche",       color: "#e84142",                                                rpc: "https://avalanche-c-chain-rpc.publicnode.com", llama: "avalanche", coin: "AVAX", estimateTx: true },
   { id: "solana", icon: "solana",    name: "Solana",          color: "#14f195", solana: "https://solana-rpc.publicnode.com",    llama: "solana", coin: "SOL" },
   { id: "bnb", icon: "bsc",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB", estimateTx: true },
@@ -24,18 +24,9 @@ const BTC_TX_VBYTES = 140; // typical 1-in 2-out segwit transaction
 
 const state = {}; // per-chain values
 
-// ---------- gas history (kept in this browser, last 30 minutes) ----------
-const HIST_KEY = "gasHistory", HIST_MAX_AGE = 30 * 60_000;
-const gasHist = (() => {
-  try { return JSON.parse(localStorage.getItem(HIST_KEY)) || {}; } catch { return {}; }
-})();
-function pushGas(id, value, label) {
-  const now = Date.now();
-  const h = (gasHist[id] || []).filter(p => now - p.t < HIST_MAX_AGE);
-  h.push({ t: now, v: value, l: label });
-  gasHist[id] = h;
-  try { localStorage.setItem(HIST_KEY, JSON.stringify(gasHist)); } catch {}
-}
+// ---------- gas history, last 24 hours (read from the chains themselves) ----------
+const gasHist = {};      // id -> [{ t, v, l }]
+const HIST_SAMPLES = 48; // one point every ~30 minutes
 CHAINS.forEach(c => (state[c.id] = {}));
 
 // ---------- helpers ----------
@@ -89,6 +80,7 @@ async function rpc(url, calls) {
     const body = calls.map(([method, params], i) => ({ jsonrpc: "2.0", id: i, method, params }));
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
     const res = await r.json();
+    if (!Array.isArray(res)) throw new Error(res?.error?.message || "RPC error " + r.status);
     return calls.map((_, i) => res.find(x => x.id === i)?.result);
   } finally {
     clearTimeout(t);
@@ -103,7 +95,6 @@ async function loadEvmGas(c) {
   const gwei = base + tips[Math.floor(tips.length / 2)];
   const usd = coinUsd[c.coin || "ETH"];
   state[c.id].gas = fmtGwei(gwei);
-  pushGas(c.id, gwei, fmtGwei(gwei));
   state[c.id].transferUsd = usd ? gwei * 1e-9 * ETH_TRANSFER_GAS * usd : null;
   state[c.id].gasErr = null;
 }
@@ -139,7 +130,6 @@ async function loadSolanaGas(c) {
   const microLamportsPerCu = p[Math.floor(p.length / 2)] || 0;
   const lamports = 5000 + microLamportsPerCu * SOL_TRANSFER_CU / 1e6;
   state[c.id].gas = Math.round(lamports).toLocaleString("en-US") + " lamports";
-  pushGas(c.id, lamports, state[c.id].gas);
   state[c.id].transferUsd = coinUsd.SOL ? lamports / 1e9 * coinUsd.SOL : null;
   state[c.id].gasErr = null;
 }
@@ -160,6 +150,41 @@ async function loadSolanaTx(c) {
   state[c.id].txEstimated = secs < secsToday;
 }
 
+// EVM: base fee of 48 blocks spread evenly over the last 24 hours.
+async function loadEvmGasHistory(c) {
+  const url = c.histRpc || c.rpc;
+  const [latest] = await rpc(url, [["eth_getBlockByNumber", ["latest", false]]]);
+  const n = parseInt(latest.number, 16), ts = parseInt(latest.timestamp, 16);
+  const [older] = await rpc(url, [["eth_getBlockByNumber", ["0x" + (n - 10000).toString(16), false]]]);
+  const blocksPerDay = 86400 / ((ts - parseInt(older.timestamp, 16)) / 10000);
+  const nums = Array.from({ length: HIST_SAMPLES }, (_, i) => n - Math.round(i * blocksPerDay / (HIST_SAMPLES - 1)));
+  const blocks = [];
+  for (let i = 0; i < nums.length; i += 10) { // small batches: some public RPCs limit batch size
+    blocks.push(...await rpc(url, nums.slice(i, i + 10).map(b => ["eth_getBlockByNumber", ["0x" + b.toString(16), false]])));
+  }
+  const pts = blocks.filter(Boolean).map(b => {
+    const v = parseInt(b.baseFeePerGas || "0x0", 16) / 1e9;
+    return { t: parseInt(b.timestamp, 16) * 1000, v, l: fmtGwei(v) };
+  }).sort((a, b) => a.t - b.t);
+  // chains with no base fee (BNB) have a flat price: nothing to chart
+  gasHist[c.id] = pts.some(p => p.v > 0) ? pts : null;
+}
+
+// Bitcoin: median fee rate per block over the last 24 hours (mempool.space).
+async function loadBitcoinGasHistory() {
+  const d = await getJSON("https://mempool.space/api/v1/mining/blocks/fee-rates/24h");
+  gasHist.bitcoin = d.map(x => ({ t: x.timestamp * 1000, v: x.avgFee_50, l: x.avgFee_50 + " sat/vB" }));
+}
+
+async function refreshGasHistory() {
+  const retry = f => f().catch(() => new Promise(r => setTimeout(r, 4000)).then(f));
+  await Promise.all(CHAINS.map(c => {
+    const f = c.id === "bitcoin" ? loadBitcoinGasHistory : c.solana ? null : () => loadEvmGasHistory(c);
+    if (!f) { gasHist[c.id] = null; return; }
+    return retry(f).then(renderChains).catch(() => {});
+  }));
+}
+
 async function loadCoinPrice(coin) {
   const d = await getJSON("https://api.coinbase.com/v2/prices/" + coin + "-USD/spot");
   coinUsd[coin] = Number(d.data.amount);
@@ -178,7 +203,6 @@ async function loadBitcoinGas() {
   ]);
   const sat = fees.halfHourFee;
   state.bitcoin.gas = sat + " sat/vB";
-  pushGas("bitcoin", sat, state.bitcoin.gas);
   state.bitcoin.transferUsd = (sat * BTC_TX_VBYTES / 1e8) * prices.USD;
   state.bitcoin.gasErr = null;
 }
@@ -239,7 +263,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 function sparkline(points, color) {
   const wrap = el("div", { class: "spark" });
   if (points.length < 2) {
-    wrap.append(el("div", { class: "spark-empty" }, "Trend builds while this page is open…"));
+    wrap.append(el("div", { class: "spark-empty" }, "Loading 24h history…"));
     return wrap;
   }
   const W = 200, H = 36, pad = 3;
@@ -251,7 +275,7 @@ function sparkline(points, color) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `Gas over the last ${Math.round((t1 - t0) / 60000)} min: low ${points[vs.indexOf(min)].l}, high ${points[vs.indexOf(max)].l}`);
+  svg.setAttribute("aria-label", `Gas over the last ${Math.round((t1 - t0) / 3600000)} hours: low ${points[vs.indexOf(min)].l}, high ${points[vs.indexOf(max)].l}`);
   const line = document.createElementNS(SVG_NS, "polyline");
   line.setAttribute("points", points.map(p => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" "));
   line.setAttribute("fill", "none");
@@ -287,6 +311,13 @@ function volumeBar(value, max, color) {
 
 const withBar = (node, bar) => (node.append(bar), node);
 
+// Simple 24h gas line. Hover shows time + value. Nothing is shown when there is no history to chart.
+function gasChart(c) {
+  const pts = gasHist[c.id];
+  if (!pts || pts.length < 2) return el("div", { class: "gas-chart empty" });
+  return el("div", { class: "gas-chart" }, el("span", { class: "gas-chart-label" }, "24h"), sparkline(pts, c.color));
+}
+
 function renderChains() {
   const maxDex = Math.max(0, ...CHAINS.map(c => state[c.id].dex || 0));
   document.getElementById("chains").replaceChildren(...CHAINS.map(c => {
@@ -295,7 +326,7 @@ function renderChains() {
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
       stat("Gas", gas),
       stat("Simple transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)),
-      sparkline(gasHist[c.id] || [], c.color),
+      gasChart(c),
       withBar(stat("DEX volume", s.dex == null ? "—" : fmtUsd(s.dex), "last 24h"), volumeBar(s.dex, maxDex, c.color)),
       stat("Transactions", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday),
         s.txIs24h ? "last 24h" : s.txEstimated ? "today (UTC), estimate" : "today (UTC)"));
@@ -333,7 +364,9 @@ async function loadNfts() {
 // ---------- start ----------
 renderChains();
 refreshGas();
-refreshSlow().then(refreshGas); // again once prices are in, so transfer costs show
+refreshSlow().then(refreshGas);
+refreshGasHistory();
+setInterval(refreshGasHistory, 10 * 60_000); // again once prices are in, so transfer costs show
 loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);

@@ -154,3 +154,17 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 #nfts .card { justify-content: flex-start; }
 #nfts .nft-list { flex: 1; grid-template-rows: repeat(5, 1fr); }
 @media (max-width: 860px) { #nfts .nft-list { grid-template-rows: none; } }
+
+/* gas chart: one full-width row with a small "24h" tag */
+.gas-chart { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.gas-chart.empty { display: none; }
+.gas-chart .spark { flex: 1; margin: 0; height: 32px; }
+.gas-chart-label { color: var(--muted); font-size: 11px; flex: none; }
+
+/* NFT rows: larger, higher-contrast text */
+.nft-name { font-size: 15px; white-space: normal; line-height: 1.25; }
+.nft-row { color: var(--text); opacity: 0.85; font-size: 13px; gap: 4px 14px; }
+.nft-row span { font-variant-numeric: tabular-nums; }
+.nft { padding: 10px 12px; }
+.nft-img { width: 44px; height: 44px; }
+.nft { grid-template-columns: 44px minmax(0, 1fr); }
