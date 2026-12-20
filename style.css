@@ -202,3 +202,11 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .stat.k-tx { --k: var(--k-tx); }
 .stat[class*="k-"] > .label { color: var(--k); font-weight: 700; }
 .stat[class*="k-"] > .value { color: var(--k); }
+
+/* header brand: gradient logo + gradient title */
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 44px; height: 44px; flex: none; filter: drop-shadow(0 4px 12px rgba(255, 77, 77, .35)); }
+.logo .pulse { stroke-dasharray: 80; animation: pulse-draw 2.4s ease-in-out infinite; }
+@keyframes pulse-draw { 0% { stroke-dashoffset: 80; } 50%, 100% { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .logo .pulse { animation: none; } }
+.brand h1 { margin: 0; background: linear-gradient(90deg, #ff4d4d, #ffb020 50%, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
