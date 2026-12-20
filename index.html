@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chain Pulse — Anlık ağ paneli</title>
+  <title>Chain Pulse — Live network dashboard</title>
   <link rel="stylesheet" href="style.css">
   <script>
     // Apply the saved theme (or the system preference) before the page paints
@@ -15,36 +15,36 @@
   <header>
     <div>
       <h1>Chain Pulse</h1>
-      <p class="sub">Ağların anlık durumu. Cüzdan bağlamak yok, link yok, sadece veri.</p>
+      <p class="sub">Live network status. No wallet connection, no links, just data.</p>
     </div>
-    <div class="theme-switch" role="group" aria-label="Görünüm">
-      <button type="button" data-theme-choice="light">☀ Aydınlık</button>
-      <button type="button" data-theme-choice="dark">☾ Karanlık</button>
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <button type="button" data-theme-choice="light">☀ Light</button>
+      <button type="button" data-theme-choice="dark">☾ Dark</button>
     </div>
   </header>
 
   <main class="columns">
     <section>
-      <h2>Gas ücretleri</h2>
+      <h2>Gas fees</h2>
       <p class="note" id="gas-time">—</p>
       <div class="stack" id="gas"></div>
     </section>
 
     <section>
-      <h2>Bugünkü hacim ve işlemler</h2>
+      <h2>Today's volume and transactions</h2>
       <p class="note" id="activity-time">—</p>
       <div class="stack" id="activity"></div>
     </section>
 
     <section>
-      <h2>24 saatin en çok işlem gören NFT'leri</h2>
-      <p class="note">Son 24 saatte en yüksek hacmi yapan 5 koleksiyon.</p>
+      <h2>Top NFTs of the last 24h</h2>
+      <p class="note">The 5 collections with the highest volume in the last 24h.</p>
       <div class="stack" id="nfts"></div>
     </section>
   </main>
 
   <footer>
-    Veri: Blockscout, mempool.space, Blockchair, DefiLlama, OpenSea, Coinbase. Yatırım tavsiyesi değildir.
+    Data: Blockscout, mempool.space, Blockchair, DefiLlama, OpenSea, Coinbase. Not investment advice.
   </footer>
 
   <script src="app.js"></script>

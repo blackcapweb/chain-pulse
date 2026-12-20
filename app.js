@@ -39,10 +39,10 @@ async function getJSON(url, timeoutMs = 15_000) {
 }
 
 const utcTime = d => d.toISOString().slice(11, 19) + " UTC";
-const fmtInt =n => (n == null || isNaN(n) ? "—" : Math.round(n).toLocaleString("tr-TR"));
+const fmtInt =n => (n == null || isNaN(n) ? "—" : Math.round(n).toLocaleString("en-US"));
 function fmtUsd(n) {
   if (n == null || isNaN(n)) return "—";
-  if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + " Mr";
+  if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + " B";
   if (n >= 1e6) return "$" + (n / 1e6).toFixed(1) + " M";
   if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + " K";
   if (n >= 1) return "$" + n.toFixed(2);
@@ -124,7 +124,7 @@ async function loadSolanaGas(c) {
   const p = fees.map(f => f.prioritizationFee).sort((a, b) => a - b);
   const microLamportsPerCu = p[Math.floor(p.length / 2)] || 0;
   const lamports = 5000 + microLamportsPerCu * SOL_TRANSFER_CU / 1e6;
-  state[c.id].gas = Math.round(lamports).toLocaleString("tr-TR") + " lamport";
+  state[c.id].gas = Math.round(lamports).toLocaleString("en-US") + " lamports";
   state[c.id].transferUsd = coinUsd.SOL ? lamports / 1e9 * coinUsd.SOL : null;
   state[c.id].gasErr = null;
 }
@@ -213,16 +213,16 @@ const stat = (label, value, hint) => el("div", { class: "stat" },
 function renderChains() {
   document.getElementById("gas").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
-    const value = s.gasErr ? el("span", { class: "err" }, "okunamadı") : (s.gas ?? "…");
+    const value = s.gasErr ? el("span", { class: "err" }, "unavailable") : (s.gas ?? "…");
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
       stat("Gas", value),
-      stat("Basit transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)));
+      stat("Simple transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)));
   }));
   document.getElementById("activity").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
-      stat("DEX hacmi", s.dex == null ? "—" : fmtUsd(s.dex), "son 24 saat"),
-      stat("İşlem sayısı", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday), s.txIs24h ? "son 24 saat" : s.txEstimated ? "bugün (UTC), tahmini" : "bugün (UTC)"));
+      stat("DEX volume", s.dex == null ? "—" : fmtUsd(s.dex), "last 24h"),
+      stat("Transactions", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday), s.txIs24h ? "last 24h" : s.txEstimated ? "today (UTC), estimate" : "today (UTC)"));
   }));
 }
 
@@ -232,21 +232,21 @@ async function loadNfts() {
   try {
     data = await getJSON("data/nfts.json?t=" + Date.now());
   } catch {
-    box.replaceChildren(el("div", { class: "card empty" }, "NFT verisi henüz hazır değil."));
+    box.replaceChildren(el("div", { class: "card empty" }, "NFT data is not ready yet."));
     return;
   }
   const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
     const list = data.chains?.[c.id];
-    if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
-    if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
+    if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "NFT data is currently unavailable."));
+    if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "No NFT trading in the last 24h."));
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), ...list.map((n, i) => {
       const sym = " " + (n.symbol || "");
       return el("div", { class: "nft rank-" + (i + 1) },
         el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
         el("div", { class: "nft-row" },
-          el("span", {}, "Hacim: " + (n.volume == null ? "—" : n.volume + sym)),
+          el("span", {}, "Volume: " + (n.volume == null ? "—" : n.volume + sym)),
           el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + sym)),
-          el("span", {}, "Satış: " + fmtInt(n.sales))));
+          el("span", {}, "Sales: " + fmtInt(n.sales))));
     }));
   });
   const when = data.updatedAt ? utcTime(new Date(data.updatedAt)) : "";
