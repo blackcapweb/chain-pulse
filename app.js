@@ -377,7 +377,7 @@ async function loadNfts() {
 
 // ---------- last-hour NFT sales (unlocked by a small support payment on Base) ----------
 // The payment is a plain ETH transfer: no contract call, no approval, no signature.
-const PAY_TO = "";                     // Base address that receives support payments (set before publishing)
+const PAY_TO = "0xc123845004bd6e542925Db155A517038ac47d56A";                   // Base address that receives support payments (set before publishing)
 const PAY_WEI = 10n ** 13n;            // 0.00001 ETH
 const PAY_LABEL = "0.00001 ETH";
 const BASE_CHAIN_ID = "0x2105";        // 8453
