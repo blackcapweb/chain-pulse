@@ -361,6 +361,111 @@ async function loadNfts() {
   box.replaceChildren(el("p", { class: "note" }, when), ...cards);
 }
 
+// ---------- last-hour NFT sales (unlocked by a small support payment on Base) ----------
+// The payment is a plain ETH transfer: no contract call, no approval, no signature.
+const PAY_TO = "";                     // Base address that receives support payments (set before publishing)
+const PAY_WEI = 10n ** 13n;            // 0.00001 ETH
+const PAY_LABEL = "0.00001 ETH";
+const BASE_CHAIN_ID = "0x2105";        // 8453
+const BASE_RPC = "https://mainnet.base.org";
+const UNLOCK_KEY = "salesUnlock";
+const UNLOCK_MS = 24 * 3600 * 1000;
+
+function unlockedUntil() {
+  try {
+    const u = JSON.parse(localStorage.getItem(UNLOCK_KEY));
+    return u && u.until > Date.now() ? u.until : 0;
+  } catch { return 0; }
+}
+
+// Checks on Base itself that the transaction succeeded, went to PAY_TO and paid enough.
+async function verifyPayment(hash, from) {
+  for (let i = 0; i < 40; i++) {
+    const [tx, rc] = await rpc(BASE_RPC, [["eth_getTransactionByHash", [hash]], ["eth_getTransactionReceipt", [hash]]]).catch(() => []);
+    if (rc) {
+      return rc.status === "0x1" && tx &&
+        tx.to?.toLowerCase() === PAY_TO.toLowerCase() &&
+        (!from || tx.from?.toLowerCase() === from.toLowerCase()) &&
+        BigInt(tx.value) >= PAY_WEI;
+    }
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  return false;
+}
+
+let payStatus = "";
+async function payAndUnlock() {
+  const eth = window.ethereum;
+  if (!eth) { payStatus = "No browser wallet found. Install MetaMask, Rabby or Coinbase Wallet."; return loadSales(); }
+  try {
+    payStatus = "Connect your wallet…"; loadSales();
+    const [from] = await eth.request({ method: "eth_requestAccounts" });
+    try {
+      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_CHAIN_ID }] });
+    } catch (e) {
+      if (e.code !== 4902) throw e;
+      await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: BASE_CHAIN_ID, chainName: "Base",
+        nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [BASE_RPC], blockExplorerUrls: ["https://basescan.org"] }] });
+    }
+    payStatus = `Confirm the ${PAY_LABEL} transfer in your wallet…`; loadSales();
+    const hash = await eth.request({ method: "eth_sendTransaction",
+      params: [{ from, to: PAY_TO, value: "0x" + PAY_WEI.toString(16), chainId: BASE_CHAIN_ID }] });
+    payStatus = "Waiting for the payment to confirm on Base…"; loadSales();
+    if (!(await verifyPayment(hash, from))) { payStatus = "Payment could not be confirmed. Nothing was unlocked."; return loadSales(); }
+    localStorage.setItem(UNLOCK_KEY, JSON.stringify({ hash, until: Date.now() + UNLOCK_MS }));
+    payStatus = "";
+  } catch (e) {
+    payStatus = e?.code === 4001 ? "Cancelled in the wallet. Nothing was paid." : "Something went wrong: " + (e?.message || e);
+  }
+  loadSales();
+}
+
+const ago = t => {
+  const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
+  return m < 1 ? "just now" : m + " min ago";
+};
+
+function lockCard() {
+  const btn = el("button", { type: "button", class: "pay-btn" }, PAY_TO ? `Unlock 24h · ${PAY_LABEL} on Base` : "Payments not set up yet");
+  if (PAY_TO) btn.addEventListener("click", payAndUnlock); else btn.disabled = true;
+  return el("div", { class: "card lock" },
+    el("div", { class: "lock-icon" }, "🔒"),
+    el("div", { class: "lock-title" }, "See every NFT sale of the last hour"),
+    el("ul", { class: "lock-safe" },
+      el("li", {}, `One plain ${PAY_LABEL} transfer on Base, nothing else`),
+      el("li", {}, "No approvals, no signatures, no access to your tokens"),
+      el("li", {}, "Access lasts 24 hours in this browser")),
+    btn,
+    payStatus ? el("div", { class: "pay-status" }, payStatus) : "");
+}
+
+async function loadSales() {
+  const box = document.getElementById("sales");
+  if (!unlockedUntil()) return box.replaceChildren(lockCard());
+  let data;
+  try { data = await getJSON("data/sales.json?t=" + Date.now()); }
+  catch { return box.replaceChildren(el("div", { class: "card empty" }, "Sales data is not ready yet.")); }
+  const cutoff = Date.now() / 1000 - 3600;
+  const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
+    const all = data.chains?.[c.id];
+    const list = Array.isArray(all) ? all.filter(x => x.time >= cutoff) : null;
+    const head = el("div", { class: "sales-head" }, chainHead(c),
+      el("span", { class: "sales-count" }, list ? list.length + " sales" : ""));
+    if (!list) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
+    if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "No sales in the last hour."));
+    return el("div", { class: "card", style: "--c:" + c.color }, head,
+      el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
+        x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
+        el("div", { class: "sale-name" }, x.name),
+        el("div", { class: "sale-row" },
+          el("span", { class: "sale-price" }, x.price == null ? "—" : x.price + " " + x.symbol),
+          el("span", {}, ago(x.time)))))));
+  });
+  box.replaceChildren(
+    el("p", { class: "note" }, `Updated ${utcTime(new Date(data.updatedAt))} · unlocked until ${utcTime(new Date(unlockedUntil()))}`),
+    el("div", { class: "sales-grid" }, ...cards));
+}
+
 // ---------- start ----------
 renderChains();
 refreshGas();
@@ -371,6 +476,8 @@ loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
+loadSales();
+setInterval(loadSales, SLOW_REFRESH_MS);
 
 // ---------- light / dark mode ----------
 function setTheme(theme, save) {

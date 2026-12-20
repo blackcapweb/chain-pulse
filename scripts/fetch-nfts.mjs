@@ -1,5 +1,6 @@
-// Builds data/nfts.json: for each chain, the top NFT collections by 24h trading volume.
-// Runs in GitHub Actions (hourly). Needs OPENSEA_API_KEY.
+// Builds data/nfts.json (top NFT collections by 24h volume, per chain) and
+// data/sales.json (every sale of those collections in the last hour).
+// Runs in GitHub Actions (every 15 minutes). Needs OPENSEA_API_KEY.
 //
 // Per chain the value is:
 //   [{ name, image, volume, volumeSymbol, floor, floorSymbol, sales }, ...]  top collections by 24h volume ([] = no trading)
@@ -23,7 +24,7 @@ const round = n => (n == null || isNaN(n) ? null : Number(Number(n).toPrecision(
 
 async function os(path) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await fetch(OS + path, { headers: { "x-api-key": KEY, accept: "application/json" } });
+    const r = await fetch(OS + path, { headers: { "x-api-key": KEY, accept: "application/json", "user-agent": "chain-pulse" } });
     if (r.status === 429) { await sleep((Number(r.headers.get("retry-after")) || 5) * 1000); continue; }
     if (!r.ok) throw new Error(`${r.status} ${path}`);
     return r.json();
@@ -38,6 +39,7 @@ async function collectionStats(c) {
   const day = (st.intervals || []).find(i => i.interval === "one_day") || {};
   if (!day.volume) return null;
   return {
+    slug: c.collection,
     name: c.name || c.collection,
     image: c.image_url || null,
     volume: round(day.volume),
@@ -74,6 +76,35 @@ for (const [id, slugs] of Object.entries(CHAINS)) {
 }
 if (!KEY) console.warn("OPENSEA_API_KEY missing: NFT data skipped");
 
+// ---------- last-hour sales of the listed collections ----------
+const now = Math.floor(Date.now() / 1000);
+const since = now - 3600;
+async function lastHourSales(col) {
+  const d = await os(`/events/collection/${encodeURIComponent(col.slug)}?event_type=sale&after=${since}&limit=50`);
+  return (d.asset_events || []).map(e => {
+    const p = e.payment || {};
+    return {
+      collection: col.name,
+      name: e.nft?.name || `${col.name} #${e.nft?.identifier ?? ""}`,
+      image: e.nft?.display_image_url || e.nft?.image_url || col.image,
+      price: p.quantity ? round(Number(p.quantity) / 10 ** Number(p.decimals ?? 18)) : null,
+      symbol: p.symbol || "",
+      time: e.event_timestamp,
+    };
+  });
+}
+const sales = {};
+for (const [id, list] of Object.entries(chains)) {
+  if (!list) { sales[id] = null; continue; }
+  const all = [];
+  for (const col of list) all.push(...await lastHourSales(col).catch(e => (console.warn(id, col.slug, e.message), [])));
+  sales[id] = all.sort((a, b) => b.time - a.time);
+}
+
+// slug is only needed here
+for (const list of Object.values(chains)) list?.forEach(c => delete c.slug);
+
 await mkdir("data", { recursive: true });
 await writeFile("data/nfts.json", JSON.stringify({ updatedAt: new Date().toISOString(), chains }, null, 2));
-console.log(chains);
+await writeFile("data/sales.json", JSON.stringify({ updatedAt: new Date(now * 1000).toISOString(), since: since, chains: sales }, null, 2));
+console.log(Object.fromEntries(Object.entries(sales).map(([k, v]) => [k, v?.length ?? null])));

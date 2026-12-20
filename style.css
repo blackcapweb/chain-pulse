@@ -168,3 +168,27 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .nft { padding: 10px 12px; }
 .nft-img { width: 44px; height: 44px; }
 .nft { grid-template-columns: 44px minmax(0, 1fr); }
+
+/* ---------- last-hour sales (paid) ---------- */
+.columns.single { grid-template-columns: minmax(0, 1fr); }
+.columns > section.sales-section { --panel: var(--panel-2); --frame: var(--frame-2); }
+.lock { align-items: center; text-align: center; gap: 10px; padding: 28px 16px; }
+.lock-icon { font-size: 32px; }
+.lock-title { font-size: 18px; font-weight: 700; }
+.lock-safe { list-style: none; padding: 0; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.lock-safe li::before { content: "✓ "; color: #2fbf71; font-weight: 700; }
+.pay-btn { margin-top: 6px; padding: 10px 18px; border-radius: 999px; border: 0; font: inherit; font-weight: 700; cursor: pointer; background: #0052ff; color: #fff; }
+.pay-btn:disabled { background: var(--btn-bg); color: var(--muted); cursor: not-allowed; }
+.pay-status { font-size: 13px; color: var(--text); }
+.sales-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.sales-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sales-count { color: var(--muted); font-size: 13px; }
+.sale-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.sale { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 6px; border-radius: 8px; background: color-mix(in srgb, var(--c) 10%, transparent); }
+.sale .nft-img { grid-row: span 2; }
+.sale-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sale-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.sale-price { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+#sales .card { justify-content: flex-start; }
+.sales-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.sale-row span { white-space: nowrap; }
