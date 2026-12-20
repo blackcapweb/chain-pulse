@@ -192,3 +192,13 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 #sales .card { justify-content: flex-start; }
 .sales-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .sale-row span { white-space: nowrap; }
+
+/* each kind of number has its own color, the same on every card */
+:root { --k-gas: #ffb020; --k-transfer: #3ad0e8; --k-dex: #4ade80; --k-tx: #f472b6; }
+[data-theme="light"] { --k-gas: #b45309; --k-transfer: #0e7490; --k-dex: #15803d; --k-tx: #be185d; }
+.stat.k-gas { --k: var(--k-gas); }
+.stat.k-transfer { --k: var(--k-transfer); }
+.stat.k-dex { --k: var(--k-dex); }
+.stat.k-tx { --k: var(--k-tx); }
+.stat[class*="k-"] > .label { color: var(--k); font-weight: 700; }
+.stat[class*="k-"] > .value { color: var(--k); }

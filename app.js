@@ -253,7 +253,8 @@ function img(src, cls, alt = "") {
 const chainHead = c => el("div", { class: "chain" },
   img(ICON_BASE + c.icon + ".jpg", "chain-icon"),
   el("span", { class: "dot", style: "background:" + c.color }), c.name);
-const stat = (label, value, hint) => el("div", { class: "stat" },
+const STAT_KIND = { "Gas": "k-gas", "Simple transfer": "k-transfer", "DEX volume": "k-dex", "Transactions": "k-tx" };
+const stat = (label, value, hint) => el("div", { class: "stat " + (STAT_KIND[label] || "") },
   el("div", { class: "label" }, label),
   el("div", { class: "value" }, value),
   ...(hint ? [el("div", { class: "dim" }, hint)] : []));
