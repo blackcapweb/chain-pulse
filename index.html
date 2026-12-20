@@ -5,11 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chain Pulse — Anlık ağ paneli</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply the saved theme (or the system preference) before the page paints
+    document.documentElement.dataset.theme =
+      localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  </script>
 </head>
 <body>
   <header>
-    <h1>Chain Pulse</h1>
-    <p class="sub">Ağların anlık durumu. Cüzdan bağlamak yok, link yok, sadece veri.</p>
+    <div>
+      <h1>Chain Pulse</h1>
+      <p class="sub">Ağların anlık durumu. Cüzdan bağlamak yok, link yok, sadece veri.</p>
+    </div>
+    <div class="theme-switch" role="group" aria-label="Görünüm">
+      <button type="button" data-theme-choice="light">☀ Aydınlık</button>
+      <button type="button" data-theme-choice="dark">☾ Karanlık</button>
+    </div>
   </header>
 
   <main class="columns">

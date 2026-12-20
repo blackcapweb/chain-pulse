@@ -261,3 +261,14 @@ loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
+
+// ---------- light / dark mode ----------
+function setTheme(theme, save) {
+  document.documentElement.dataset.theme = theme;
+  if (save) localStorage.setItem("theme", theme);
+  document.querySelectorAll("[data-theme-choice]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.themeChoice === theme)));
+}
+document.querySelectorAll("[data-theme-choice]").forEach(b =>
+  b.addEventListener("click", () => setTheme(b.dataset.themeChoice, true)));
+setTheme(document.documentElement.dataset.theme, false);
