@@ -67,3 +67,9 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .nft-grid .value { font-size: 15px; }
 .stack > .card .nft:first-of-type { border-top: none; padding-top: 0; }
 .nft-row span { white-space: nowrap; }
+/* Rank 1 / 2 / 3 rows each get their own background */
+.stack > .card .nft { border-top: none; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+.stack > .card .nft:first-of-type { padding-top: 8px; }
+.stack > .card .nft:nth-of-type(1) { background: rgba(255, 196, 0, 0.14); }   /* gold */
+.stack > .card .nft:nth-of-type(2) { background: rgba(190, 200, 215, 0.12); } /* silver */
+.stack > .card .nft:nth-of-type(3) { background: rgba(205, 127, 50, 0.16); }  /* bronze */
