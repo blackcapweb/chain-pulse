@@ -365,9 +365,9 @@ async function loadNfts() {
         n.image ? img(n.image, "nft-img") : el("div", { class: "nft-img placeholder" }, String(i + 1)),
         el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
         el("div", { class: "nft-row" },
-          el("span", {}, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
-          el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + fSym)),
-          el("span", {}, "Sales: " + fmtInt(n.sales))));
+          el("span", { class: "k-vol" }, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
+          el("span", { class: "k-floor" }, "Floor: " + (n.floor == null ? "—" : n.floor + fSym)),
+          el("span", { class: "k-sales" }, "Sales: " + fmtInt(n.sales))));
     })));
   });
   const when = data.updatedAt ? utcTime(new Date(data.updatedAt)) : "";

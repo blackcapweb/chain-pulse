@@ -210,3 +210,9 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 @keyframes pulse-draw { 0% { stroke-dashoffset: 80; } 50%, 100% { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .logo .pulse { animation: none; } }
 .brand h1 { margin: 0; background: linear-gradient(90deg, #ff4d4d, #ffb020 50%, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* NFT rows: volume, floor and sales each in their own color */
+.nft-row .k-vol { color: var(--k-dex); }
+.nft-row .k-floor { color: var(--k-gas); }
+.nft-row .k-sales { color: var(--k-tx); }
+.nft-row { opacity: 1; font-weight: 600; }
