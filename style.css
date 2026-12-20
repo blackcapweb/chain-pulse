@@ -172,7 +172,9 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 /* ---------- last-hour sales (paid) ---------- */
 .columns.single { grid-template-columns: minmax(0, 1fr); }
 .columns > section.sales-section { --panel: var(--panel-2); --frame: var(--frame-2); }
-.top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.columns > section .section-head .note { color: var(--heading-note); }
+.top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 12px; }
 .connect-btn { padding: 6px 12px; border-radius: 999px; border: 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: #0052ff; color: #fff; white-space: nowrap; }
 .connect-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .connect-btn[hidden] { display: none; }

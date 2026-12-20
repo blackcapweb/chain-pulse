@@ -17,10 +17,6 @@
       <h1>Chain Pulse</h1>
       <p class="sub">Live network status. No links, just data.</p>
     </div>
-    <div class="top-actions">
-      <button type="button" id="connect" class="connect-btn" title="One plain ETH transfer on Base. No approvals, no signatures.">Connect · last 1h sales · 0.00001 ETH/day</button>
-      <span id="pay-status" class="pay-status"></span>
-    </div>
     <div class="theme-switch" role="group" aria-label="Theme">
       <button type="button" data-theme-choice="light">☀ Light</button>
       <button type="button" data-theme-choice="dark">☾ Dark</button>
@@ -42,8 +38,16 @@
     </section>
 
     <section>
-      <h2>Top NFTs of the last 24h</h2>
-      <p class="note">The 10 collections with the highest volume in the last 24h.</p>
+      <div class="section-head">
+        <div>
+          <h2>Top NFTs of the last 24h</h2>
+          <p class="note">The 10 collections with the highest volume in the last 24h.</p>
+        </div>
+        <div class="top-actions">
+          <button type="button" id="connect" class="connect-btn" title="One plain ETH transfer on Base. No approvals, no signatures.">Connect · last 1h sales · 0.00001 ETH/day</button>
+          <span id="pay-status" class="pay-status"></span>
+        </div>
+      </div>
       <div class="stack" id="nfts"></div>
     </section>
   </main>
