@@ -13,30 +13,23 @@
     <p class="updated" id="updated">Yükleniyor…</p>
   </header>
 
-  <main>
+  <main class="columns">
     <section>
-      <h2>Ağlar</h2>
-      <div class="table-wrap">
-        <table id="chains">
-          <thead>
-            <tr>
-              <th>Ağ</th>
-              <th>Gas (anlık)</th>
-              <th>Basit transfer</th>
-              <th>Bugünkü işlem</th>
-              <th>DEX hacmi (24s)</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="note">Gas her 15 saniyede yenilenir. "Bugünkü işlem" UTC gün başından itibaren sayılır.</p>
+      <h2>Gas ücretleri</h2>
+      <p class="note">Her 15 saniyede yenilenir.</p>
+      <div class="stack" id="gas"></div>
+    </section>
+
+    <section>
+      <h2>Bugünkü hacim ve işlemler</h2>
+      <p class="note">Her 5 dakikada yenilenir.</p>
+      <div class="stack" id="activity"></div>
     </section>
 
     <section>
       <h2>Bugünün NFT mintleri</h2>
-      <p class="note">Sadece o ağda son 24 saatte öne çıkan (gerçek hacmi olan) koleksiyonlar listelenir. Sahte koleksiyonlar filtrelenir, link verilmez.</p>
-      <div id="nfts"></div>
+      <p class="note">Sadece gerçek hacmi olan koleksiyonlar. Link verilmez.</p>
+      <div class="stack" id="nfts"></div>
     </section>
   </main>
 

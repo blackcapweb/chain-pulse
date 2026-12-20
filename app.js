@@ -110,21 +110,25 @@ async function refreshSlow() {
 }
 
 // ---------- render ----------
+const chainHead = c => el("div", { class: "chain" }, el("span", { class: "dot", style: "background:" + c.color }), c.name);
+const stat = (label, value, hint) => el("div", { class: "stat" },
+  el("div", { class: "label" }, label),
+  el("div", { class: "value" }, value),
+  ...(hint ? [el("div", { class: "dim" }, hint)] : []));
+
 function renderChains() {
-  const tbody = document.querySelector("#chains tbody");
-  tbody.replaceChildren(...CHAINS.map(c => {
+  document.getElementById("gas").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
-    const name = el("div", { class: "chain" }, el("span", { class: "dot", style: "background:" + c.color }), c.name);
-    const gasCell = s.gasErr ? el("span", { class: "err" }, "okunamadı") : (s.gas ?? "…");
-    const tx = el("td", {}, fmtInt(s.txToday));
-    if (s.txIs24h) tx.append(el("div", { class: "dim" }, "son 24 saat"));
-    return el("tr", {},
-      el("td", {}, name),
-      el("td", {}, gasCell),
-      el("td", {}, s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)),
-      tx,
-      el("td", {}, s.dex == null ? "—" : fmtUsd(s.dex)),
-    );
+    const value = s.gasErr ? el("span", { class: "err" }, "okunamadı") : (s.gas ?? "…");
+    return el("div", { class: "card" }, chainHead(c),
+      stat("Gas", value),
+      stat("Basit transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)));
+  }));
+  document.getElementById("activity").replaceChildren(...CHAINS.map(c => {
+    const s = state[c.id];
+    return el("div", { class: "card" }, chainHead(c),
+      stat("DEX hacmi", s.dex == null ? "—" : fmtUsd(s.dex), "son 24 saat"),
+      stat("İşlem sayısı", fmtInt(s.txToday), s.txIs24h ? "son 24 saat" : "bugün (UTC)"));
   }));
 }
 
@@ -134,27 +138,22 @@ async function loadNfts() {
   try {
     data = await getJSON("data/nfts.json?t=" + Date.now());
   } catch {
-    box.replaceChildren(el("div", { class: "empty" }, "NFT verisi henüz hazır değil."));
+    box.replaceChildren(el("div", { class: "card empty" }, "NFT verisi henüz hazır değil."));
     return;
   }
-  const groups = CHAINS.map(c => {
+  const cards = CHAINS.map(c => {
     const list = data.chains?.[c.id];
-    const head = el("h3", {}, c.name);
-    if (list == null) return el("div", { class: "nft-group" }, head, el("div", { class: "empty" }, "Bu ağ için NFT verisi şu an alınamıyor."));
-    if (!list.length) return el("div", { class: "nft-group" }, head, el("div", { class: "empty" }, "Bugün filtreyi geçen mint yok."));
-    const rows = list.map(n => el("tr", {},
-      el("td", {}, n.name),
-      el("td", {}, n.mintPrice == null ? "—" : (n.mintPrice === 0 ? "Ücretsiz" : n.mintPrice + " " + n.symbol)),
-      el("td", {}, n.floor == null ? "—" : n.floor + " " + n.symbol),
-      el("td", {}, fmtInt(n.mintsToday)),
-    ));
-    const table = el("table", {},
-      el("thead", {}, el("tr", {}, el("th", {}, "Koleksiyon"), el("th", {}, "Mint fiyatı"), el("th", {}, "Floor"), el("th", {}, "Bugünkü mint"))),
-      el("tbody", {}, ...rows));
-    return el("div", { class: "nft-group" }, head, el("div", { class: "table-wrap" }, table));
+    if (list == null) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
+    if (!list.length) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Bugün filtreyi geçen mint yok."));
+    return el("div", { class: "card" }, chainHead(c), ...list.map(n => el("div", { class: "nft" },
+      el("div", { class: "nft-name" }, n.name),
+      el("div", { class: "nft-row" },
+        el("span", {}, "Mint: " + (n.mintPrice == null ? "—" : n.mintPrice === 0 ? "Ücretsiz" : n.mintPrice + " " + n.symbol)),
+        el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + " " + n.symbol)),
+        el("span", {}, fmtInt(n.mintsToday) + " mint")))));
   });
-  const when = data.updatedAt ? "NFT verisi: " + new Date(data.updatedAt).toLocaleString("tr-TR") : "";
-  box.replaceChildren(el("p", { class: "note" }, when), ...groups);
+  const when = data.updatedAt ? "Güncelleme: " + new Date(data.updatedAt).toLocaleTimeString("tr-TR") : "";
+  box.replaceChildren(el("p", { class: "note" }, when), ...cards);
 }
 
 // ---------- start ----------
