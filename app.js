@@ -347,39 +347,67 @@ function renderChains() {
   }));
 }
 
-// "1h" when connected (paid, within 24h) and not disconnected; otherwise "24h".
-// Connected = paid within 24h and not disconnected. Connected users also see the latest sales.
+// Connected = paid within 24h and not disconnected.
 const VIEW_KEY = "disconnected";
 const isConnected = () => !!unlockedUntil() && localStorage.getItem(VIEW_KEY) !== "1";
+const nftChains = () => NFT_CHAINS.map(id => CHAINS.find(c => c.id === id));
+const chainCard = (c, ...kids) => el("div", { class: "card", style: "--c:" + c.color }, ...kids);
+
+// Top 10 collections of the last 24h for one chain (free page, and right column of the paid page)
+function nftCard(c, list) {
+  if (!Array.isArray(list)) return chainCard(c, chainHead(c), el("div", { class: "empty" }, "NFT data is currently unavailable."));
+  if (!list.length) return chainCard(c, chainHead(c), el("div", { class: "empty" }, "No NFT trading in the last 24h."));
+  return chainCard(c, chainHead(c), el("div", { class: "nft-list" }, ...list.map((n, i) => {
+    const vSym = " " + (n.volumeSymbol || n.symbol || ""), fSym = " " + (n.floorSymbol || n.symbol || "");
+    return el("div", { class: "nft rank-" + (i + 1) },
+      n.image ? img(n.image, "nft-img") : el("div", { class: "nft-img placeholder" }, String(i + 1)),
+      el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
+      el("div", { class: "nft-row" },
+        el("span", { class: "k-vol" }, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
+        el("span", { class: "k-floor" }, "Floor: " + (n.floor == null ? "—" : n.floor + fSym)),
+        el("span", { class: "k-sales" }, "Sales: " + fmtInt(n.sales))));
+  })));
+}
+
+// Latest sales for one chain (left column of the paid page)
+function saleCard(c, list) {
+  const head = el("div", { class: "sales-head" }, chainHead(c),
+    el("span", { class: "sales-count" }, Array.isArray(list) ? list.length + " latest sales" : ""));
+  if (!Array.isArray(list)) return chainCard(c, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
+  if (!list.length) return chainCard(c, head, el("div", { class: "empty" }, "No sales in the last hour."));
+  return chainCard(c, head, el("div", { class: "sale-wrap" }, el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
+    x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
+    el("div", { class: "sale-name" }, x.name),
+    el("div", { class: "sale-row" },
+      el("span", { class: "sale-price k-vol" }, x.price == null ? "—" : x.price + " " + x.symbol),
+      el("span", { class: "k-sales" }, ago(x.time))))))));
+}
 
 async function loadNfts() {
-  const box = document.getElementById("nfts");
+  const on = isConnected();
   updateConnect();
-  loadSales();
-  let data;
-  try {
-    data = await getData("data/nfts.json");
-  } catch {
-    box.replaceChildren(el("div", { class: "card empty" }, "NFT data is not ready yet."));
-    return;
-  }
-  const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
-    const list = data.chains?.[c.id];
-    if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "NFT data is currently unavailable."));
-    if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "No NFT trading in the last 24h."));
-    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "nft-list" }, ...list.map((n, i) => {
-      const vSym = " " + (n.volumeSymbol || n.symbol || ""), fSym = " " + (n.floorSymbol || n.symbol || "");
-      return el("div", { class: "nft rank-" + (i + 1) },
-        n.image ? img(n.image, "nft-img") : el("div", { class: "nft-img placeholder" }, String(i + 1)),
-        el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
-        el("div", { class: "nft-row" },
-          el("span", { class: "k-vol" }, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
-          el("span", { class: "k-floor" }, "Floor: " + (n.floor == null ? "—" : n.floor + fSym)),
-          el("span", { class: "k-sales" }, "Sales: " + fmtInt(n.sales))));
-    })));
-  });
-  const when = data.updatedAt ? utcTime(new Date(data.updatedAt)) : "";
-  box.replaceChildren(el("p", { class: "note" }, when), ...cards);
+  document.body.classList.toggle("connected", on); // paid page: no network/gas column
+  document.getElementById("nft-title").textContent = on ? "NFT market" : "Top NFTs of the last 24h";
+  document.getElementById("nft-note").textContent = on
+    ? "Left: the 50 latest sales. Right: the 10 top collections of the last 24h."
+    : "The 10 collections with the highest volume in the last 24h.";
+  const free = document.getElementById("nfts"), paid = document.getElementById("paid");
+  free.hidden = on; paid.hidden = !on;
+  const box = on ? paid : free;
+  const [data, sales] = await Promise.all([
+    getData("data/nfts.json").catch(() => null),
+    on ? getData("data/sales.json").catch(() => null) : null,
+  ]);
+  if (!data) return box.replaceChildren(el("div", { class: "card empty" }, "NFT data is not ready yet."));
+  const when = d => (d?.updatedAt ? utcTime(new Date(d.updatedAt)) : "—");
+  if (!on) return free.replaceChildren(el("p", { class: "note" }, when(data)), ...nftChains().map(c => nftCard(c, data.chains?.[c.id])));
+  // paid: one row per chain, latest sales on the left, top 24h on the right
+  paid.replaceChildren(
+    el("div", { class: "paid-head" },
+      el("div", {}, el("h3", {}, "Latest sales"), el("p", { class: "note" }, "Updated " + when(sales))),
+      el("div", {}, el("h3", {}, "Top of the last 24h"), el("p", { class: "note" }, "Updated " + when(data)))),
+    ...nftChains().map(c => el("div", { class: "paid-row" },
+      saleCard(c, sales?.chains?.[c.id] ?? null), nftCard(c, data.chains?.[c.id]))));
 }
 
 // ---------- connect: 1-hour table, unlocked for 24h by a small support payment on Base ----------
@@ -474,42 +502,11 @@ const ago = t => {
   return m < 1 ? "just now" : m + " min ago";
 };
 
-// Table 1 for connected users: the latest 50 sales on each network.
-async function loadSales() {
-  const on = isConnected();
-  document.getElementById("sales-block").hidden = !on;
-  document.getElementById("nft-24h-head").hidden = !on;
-  document.body.classList.toggle("connected", on); // paid view: no network/gas column
-  document.getElementById("nft-title").textContent = on ? "Latest NFT sales" : "Top NFTs of the last 24h";
-  document.getElementById("nft-note").textContent = on ? "The 50 most recent sales on each network."
-    : "The 10 collections with the highest volume in the last 24h.";
-  if (!on) return;
-  const box = document.getElementById("sales");
-  let data;
-  try { data = await getData("data/sales.json"); }
-  catch { return box.replaceChildren(el("div", { class: "card empty" }, "Sales data is not ready yet.")); }
-  const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
-    const list = data.chains?.[c.id];
-    const head = el("div", { class: "sales-head" }, chainHead(c),
-      el("span", { class: "sales-count" }, Array.isArray(list) ? list.length + " latest sales" : ""));
-    if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
-    if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "No sales in the last hour."));
-    return el("div", { class: "card", style: "--c:" + c.color }, head,
-      el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
-        x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
-        el("div", { class: "sale-name" }, x.name),
-        el("div", { class: "sale-row" },
-          el("span", { class: "sale-price k-vol" }, x.price == null ? "—" : x.price + " " + x.symbol),
-          el("span", { class: "k-sales" }, ago(x.time)))))));
-  });
-  box.replaceChildren(el("p", { class: "note" }, data.updatedAt ? utcTime(new Date(data.updatedAt)) : ""),
-    el("div", { class: "sales-grid" }, ...cards));
-}
-
 // Connected -> "Disconnect" (back to 24h). Paid but disconnected -> "Connect" again, no new payment.
 function updateConnect() {
   const btn = document.getElementById("connect");
   if (IS_EXT) return;
+  document.getElementById("refresh").hidden = !isConnected();
   btn.textContent = isConnected() ? "Disconnect"
     : unlockedUntil() ? "Connect · latest sales" : `Connect · latest sales · ${PAY_LABEL}/day`;
 }
@@ -519,6 +516,14 @@ function onConnectClick() {
   else return payAndUnlock();
   setStatus("");
   loadNfts();
+}
+
+// Paid page: reload the latest data files now (they are rebuilt every 15 minutes).
+async function onRefreshClick() {
+  const btn = document.getElementById("refresh");
+  btn.disabled = true; btn.textContent = "↻ Refreshing…";
+  await loadNfts().catch(() => {});
+  btn.disabled = false; btn.textContent = "↻ Refresh";
 }
 
 // ---------- start ----------
@@ -533,6 +538,7 @@ setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
 {
   const btn = document.getElementById("connect");
+  document.getElementById("refresh").addEventListener("click", onRefreshClick);
   if (IS_EXT) btn.addEventListener("click", () => window.open(SITE, "_blank", "noopener"));
   else if (PAY_TO) btn.addEventListener("click", onConnectClick);
   else { btn.disabled = true; btn.title = "Payments not set up yet"; }

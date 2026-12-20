@@ -223,3 +223,21 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 /* Paid (connected) view: only the two NFT tables, full width */
 body.connected .columns > section:first-child { display: none; }
 body.connected .columns { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- paid page: per-chain rows, latest sales | top 24h ---------- */
+#nfts[hidden], #paid[hidden], .refresh-btn[hidden] { display: none; }
+.btn-row { display: flex; gap: 8px; }
+.refresh-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--btn-line); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--btn-bg); color: var(--text); white-space: nowrap; }
+.refresh-btn:disabled { opacity: .6; cursor: progress; }
+.paid-head, .paid-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.paid-head h3 { margin: 0; font-size: 15px; color: var(--heading); }
+.paid-head .note { margin: 2px 0 8px; }
+.paid-row { margin-bottom: 16px; align-items: stretch; }
+.paid-row > .card { justify-content: flex-start; margin: 0; }
+/* the sales list scrolls inside a card as tall as the 24h card next to it */
+.sale-wrap { position: relative; flex: 1; min-height: 260px; }
+.sale-wrap > .sale-list { position: absolute; inset: 0; max-height: none; overflow-y: auto; }
+@media (max-width: 860px) {
+  .paid-head, .paid-row { grid-template-columns: minmax(0, 1fr); }
+  .paid-head > div:last-child { display: none; }
+}
