@@ -216,3 +216,10 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .nft-row .k-floor { color: var(--k-gas); }
 .nft-row .k-sales { color: var(--k-tx); }
 .nft-row { opacity: 1; font-weight: 600; }
+#sales-block[hidden], #nft-24h-head[hidden] { display: none; }
+#sales-block .card { justify-content: flex-start; }
+#sales { margin-bottom: 8px; }
+
+/* Paid (connected) view: only the two NFT tables, full width */
+body.connected .columns > section:first-child { display: none; }
+body.connected .columns { grid-template-columns: minmax(0, 1fr); }

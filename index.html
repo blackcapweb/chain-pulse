@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chain Pulse — Live network dashboard</title>
-  <link rel="stylesheet" href="style.css?v=202612202145">
-  <script src="theme.js?v=202612202145"></script>
+  <link rel="stylesheet" href="style.css?v=202612202209">
+  <script src="theme.js?v=202612202209"></script>
 </head>
 <body>
   <header>
@@ -26,13 +26,6 @@
     </div>
   </header>
 
-  <main class="columns single" id="sales-wrap" hidden>
-    <section class="sales-section">
-      <h2>NFT sales in the last hour</h2>
-      <div id="sales"></div>
-    </section>
-  </main>
-
   <main class="columns">
     <section>
       <h2>Networks</h2>
@@ -43,13 +36,20 @@
     <section>
       <div class="section-head">
         <div>
-          <h2>Top NFTs of the last 24h</h2>
-          <p class="note">The 10 collections with the highest volume in the last 24h.</p>
+          <h2 id="nft-title">Top NFTs of the last 24h</h2>
+          <p class="note" id="nft-note">The 10 collections with the highest volume in the last 24h.</p>
         </div>
         <div class="top-actions">
-          <button type="button" id="connect" class="connect-btn" title="One plain ETH transfer on Base. No approvals, no signatures.">Connect · last 1h sales · 0.00001 ETH/day</button>
+          <button type="button" id="connect" class="connect-btn" title="One plain ETH transfer on Base. No approvals, no signatures.">Connect · latest sales · 0.00001 ETH/day</button>
           <span id="pay-status" class="pay-status"></span>
         </div>
+      </div>
+      <div id="sales-block" hidden>
+        <div class="stack" id="sales"></div>
+      </div>
+      <div id="nft-24h-head" hidden>
+        <h2>Top NFTs of the last 24h</h2>
+        <p class="note">The 10 collections with the highest volume in the last 24h.</p>
       </div>
       <div class="stack" id="nfts"></div>
     </section>
@@ -60,6 +60,6 @@
     Data: Blockscout, mempool.space, Blockchair, DefiLlama, OpenSea, Coinbase. Not investment advice.
   </footer>
 
-  <script src="app.js?v=202612202145"></script>
+  <script src="app.js?v=202612202209"></script>
 </body>
 </html>

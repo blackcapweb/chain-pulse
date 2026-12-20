@@ -347,8 +347,15 @@ function renderChains() {
   }));
 }
 
+// "1h" when connected (paid, within 24h) and not disconnected; otherwise "24h".
+// Connected = paid within 24h and not disconnected. Connected users also see the latest sales.
+const VIEW_KEY = "disconnected";
+const isConnected = () => !!unlockedUntil() && localStorage.getItem(VIEW_KEY) !== "1";
+
 async function loadNfts() {
   const box = document.getElementById("nfts");
+  updateConnect();
+  loadSales();
   let data;
   try {
     data = await getData("data/nfts.json");
@@ -375,7 +382,7 @@ async function loadNfts() {
   box.replaceChildren(el("p", { class: "note" }, when), ...cards);
 }
 
-// ---------- last-hour NFT sales (unlocked by a small support payment on Base) ----------
+// ---------- connect: 1-hour table, unlocked for 24h by a small support payment on Base ----------
 // The payment is a plain ETH transfer: no contract call, no approval, no signature.
 const PAY_TO = "0xc123845004bd6e542925Db155A517038ac47d56A";                   // Base address that receives support payments (set before publishing)
 const PAY_WEI = 10n ** 13n;            // 0.00001 ETH
@@ -407,6 +414,24 @@ async function verifyPayment(hash, from) {
   return false;
 }
 
+// Did this wallet already pay in the last 24h (e.g. in another browser)? Read from Base via Blockscout.
+async function findRecentPayment(from) {
+  const since = Date.now() - UNLOCK_MS;
+  let url = `https://base.blockscout.com/api/v2/addresses/${PAY_TO}/transactions?filter=to`;
+  for (let page = 0; page < 5 && url; page++) {
+    const d = await getJSON(url);
+    for (const t of d.items || []) {
+      const time = Date.parse(t.timestamp);
+      if (time < since) return null;
+      if (t.from?.hash?.toLowerCase() === from.toLowerCase() && t.status === "ok" && BigInt(t.value) >= PAY_WEI)
+        return { hash: t.hash, until: time + UNLOCK_MS };
+    }
+    const n = d.next_page_params;
+    url = n ? `https://base.blockscout.com/api/v2/addresses/${PAY_TO}/transactions?filter=to&` + new URLSearchParams(n) : null;
+  }
+  return null;
+}
+
 let payStatus = "";
 function setStatus(t) { payStatus = t; document.getElementById("pay-status").textContent = t; }
 async function payAndUnlock() {
@@ -415,6 +440,14 @@ async function payAndUnlock() {
   try {
     setStatus("Connect your wallet…");
     const [from] = await eth.request({ method: "eth_requestAccounts" });
+    setStatus("Checking for a payment in the last 24h…");
+    const paid = await findRecentPayment(from).catch(() => null);
+    if (paid) {
+      localStorage.setItem(UNLOCK_KEY, JSON.stringify(paid));
+      localStorage.removeItem(VIEW_KEY);
+      setStatus("");
+      return loadNfts();
+    }
     try {
       await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_CHAIN_ID }] });
     } catch (e) {
@@ -428,11 +461,12 @@ async function payAndUnlock() {
     setStatus("Confirming on Base…");
     if (!(await verifyPayment(hash, from))) return setStatus("Payment not confirmed. Nothing unlocked.");
     localStorage.setItem(UNLOCK_KEY, JSON.stringify({ hash, until: Date.now() + UNLOCK_MS }));
+    localStorage.removeItem(VIEW_KEY);
     setStatus("");
   } catch (e) {
     setStatus(e?.code === 4001 ? "Cancelled. Nothing paid." : "Error: " + (e?.message || e));
   }
-  loadSales();
+  loadNfts();
 }
 
 const ago = t => {
@@ -440,35 +474,51 @@ const ago = t => {
   return m < 1 ? "just now" : m + " min ago";
 };
 
+// Table 1 for connected users: the latest 50 sales on each network.
 async function loadSales() {
+  const on = isConnected();
+  document.getElementById("sales-block").hidden = !on;
+  document.getElementById("nft-24h-head").hidden = !on;
+  document.body.classList.toggle("connected", on); // paid view: no network/gas column
+  document.getElementById("nft-title").textContent = on ? "Latest NFT sales" : "Top NFTs of the last 24h";
+  document.getElementById("nft-note").textContent = on ? "The 50 most recent sales on each network."
+    : "The 10 collections with the highest volume in the last 24h.";
+  if (!on) return;
   const box = document.getElementById("sales");
-  const btn = document.getElementById("connect");
-  const until = unlockedUntil();
-  document.getElementById("sales-wrap").hidden = !until;
-  btn.hidden = !!until;
-  if (!until) return;
   let data;
   try { data = await getData("data/sales.json"); }
   catch { return box.replaceChildren(el("div", { class: "card empty" }, "Sales data is not ready yet.")); }
-  const cutoff = Date.now() / 1000 - 3600;
   const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
-    const all = data.chains?.[c.id];
-    const list = Array.isArray(all) ? all.filter(x => x.time >= cutoff) : null;
+    const list = data.chains?.[c.id];
     const head = el("div", { class: "sales-head" }, chainHead(c),
-      el("span", { class: "sales-count" }, list ? list.length + " sales" : ""));
-    if (!list) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
+      el("span", { class: "sales-count" }, Array.isArray(list) ? list.length + " latest sales" : ""));
+    if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
     if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, head, el("div", { class: "empty" }, "No sales in the last hour."));
     return el("div", { class: "card", style: "--c:" + c.color }, head,
       el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
         x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
         el("div", { class: "sale-name" }, x.name),
         el("div", { class: "sale-row" },
-          el("span", { class: "sale-price" }, x.price == null ? "—" : x.price + " " + x.symbol),
-          el("span", {}, ago(x.time)))))));
+          el("span", { class: "sale-price k-vol" }, x.price == null ? "—" : x.price + " " + x.symbol),
+          el("span", { class: "k-sales" }, ago(x.time)))))));
   });
-  box.replaceChildren(
-    el("p", { class: "note" }, `Updated ${utcTime(new Date(data.updatedAt))} · unlocked until ${utcTime(new Date(unlockedUntil()))}`),
+  box.replaceChildren(el("p", { class: "note" }, data.updatedAt ? utcTime(new Date(data.updatedAt)) : ""),
     el("div", { class: "sales-grid" }, ...cards));
+}
+
+// Connected -> "Disconnect" (back to 24h). Paid but disconnected -> "Connect" again, no new payment.
+function updateConnect() {
+  const btn = document.getElementById("connect");
+  if (IS_EXT) return;
+  btn.textContent = isConnected() ? "Disconnect"
+    : unlockedUntil() ? "Connect · latest sales" : `Connect · latest sales · ${PAY_LABEL}/day`;
+}
+function onConnectClick() {
+  if (isConnected()) localStorage.setItem(VIEW_KEY, "1");              // disconnect
+  else if (unlockedUntil()) localStorage.removeItem(VIEW_KEY);        // reconnect, already paid today
+  else return payAndUnlock();
+  setStatus("");
+  loadNfts();
 }
 
 // ---------- start ----------
@@ -481,12 +531,10 @@ loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
-loadSales();
-setInterval(loadSales, SLOW_REFRESH_MS);
 {
   const btn = document.getElementById("connect");
   if (IS_EXT) btn.addEventListener("click", () => window.open(SITE, "_blank", "noopener"));
-  else if (PAY_TO) btn.addEventListener("click", payAndUnlock);
+  else if (PAY_TO) btn.addEventListener("click", onConnectClick);
   else { btn.disabled = true; btn.title = "Payments not set up yet"; }
 }
 

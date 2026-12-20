@@ -1,5 +1,5 @@
 // Builds data/nfts.json (top NFT collections by 24h volume, per chain) and
-// data/sales.json (every sale of those collections in the last hour).
+// data/sales.json (the latest 50 NFT sales per chain, within the last hour).
 // Runs in GitHub Actions (every 15 minutes). Needs OPENSEA_API_KEY.
 //
 // Per chain the value is:
@@ -83,33 +83,48 @@ for (const [id, slugs] of Object.entries(CHAINS)) {
 }
 if (!KEY) console.warn("OPENSEA_API_KEY missing: NFT data skipped");
 
-// ---------- last-hour sales of the listed collections ----------
+// ---------- latest sales (shown to connected users) ----------
+// Reads every OpenSea sale of the last hour (newest first) and keeps the latest 50 per chain.
+const OS_CHAIN = { ethereum: "ethereum", base: "base", ink: "ink", robinhood: "robinhood", bsc: "bnb", bnb: "bnb" };
+const LATEST_N = 50;
 const now = Math.floor(Date.now() / 1000);
 const since = now - 3600;
-async function lastHourSales(col) {
-  const d = await os(`/events/collection/${encodeURIComponent(col.slug)}?event_type=sale&after=${since}&limit=50`);
-  return (d.asset_events || []).map(e => {
-    const p = e.payment || {};
-    return {
-      collection: col.name,
-      name: e.nft?.name || `${col.name} #${e.nft?.identifier ?? ""}`,
-      image: e.nft?.display_image_url || e.nft?.image_url || col.image,
-      price: p.quantity ? round(Number(p.quantity) / 10 ** Number(p.decimals ?? 18)) : null,
-      symbol: p.symbol || "",
-      time: e.event_timestamp,
-    };
-  });
-}
-const sales = {};
-for (const [id, list] of Object.entries(chains)) {
-  if (!list) { sales[id] = null; continue; }
-  const all = [];
-  for (const col of list.filter(c => c.slug) /* older files have no slug */) all.push(...await lastHourSales(col).catch(e => (console.warn(id, col.slug, e.message), [])));
-  sales[id] = all.sort((a, b) => b.time - a.time);
+
+async function latestSales() {
+  const out = Object.fromEntries(Object.keys(CHAINS).map(id => [id, []]));
+  const full = () => Object.values(out).every(l => l.length >= LATEST_N);
+  // Newest first, so stopping early still leaves the latest sales. Budget keeps the job short.
+  const deadline = Date.now() + 90_000;
+  let next = null, pages = 0;
+  do {
+    const d = await os(`/events?event_type=sale&after=${since}&limit=50` + (next ? `&next=${encodeURIComponent(next)}` : ""));
+    for (const e of d.asset_events || []) {
+      const list = out[OS_CHAIN[e.chain]], p = e.payment || {};
+      if (!list || list.length >= LATEST_N || !p.quantity) continue;
+      list.push({
+        name: e.nft?.name || `${e.nft?.collection ?? "NFT"} #${e.nft?.identifier ?? ""}`,
+        image: e.nft?.display_image_url || e.nft?.image_url || null,
+        price: round(Number(p.quantity) / 10 ** Number(p.decimals ?? 18)),
+        symbol: p.symbol || "",
+        time: e.event_timestamp,
+      });
+    }
+    next = d.next;
+  } while (next && !full() && ++pages < 150 && Date.now() < deadline);
+  for (const l of Object.values(out)) l.sort((a, b) => b.time - a.time);
+  return out;
 }
 
+let sales = null;
+if (KEY) {
+  try { sales = await latestSales(); }
+  catch (e) { console.warn("latest sales:", e.message, "- keeping previous data"); }
+}
+const salesFile = sales
+  ? { updatedAt: new Date(now * 1000).toISOString(), chains: sales }
+  : await readFile("data/sales.json", "utf8").then(JSON.parse).catch(() => ({ updatedAt: null, chains: {} }));
 
 await mkdir("data", { recursive: true });
 await writeFile("data/nfts.json", JSON.stringify({ updatedAt: new Date().toISOString(), chains }, null, 2));
-await writeFile("data/sales.json", JSON.stringify({ updatedAt: new Date(now * 1000).toISOString(), since: since, chains: sales }, null, 2));
-console.log(Object.fromEntries(Object.entries(sales).map(([k, v]) => [k, v?.length ?? null])));
+await writeFile("data/sales.json", JSON.stringify(salesFile, null, 2));
+console.log("latest sales:", Object.fromEntries(Object.entries(salesFile.chains).map(([k, v]) => [k, v?.length ?? null])));
