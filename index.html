@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chain Pulse — Anlık ağ paneli</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Chain Pulse</h1>
+    <p class="sub">Ağların anlık durumu. Cüzdan bağlamak yok, link yok, sadece veri.</p>
+    <p class="updated" id="updated">Yükleniyor…</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Ağlar</h2>
+      <div class="table-wrap">
+        <table id="chains">
+          <thead>
+            <tr>
+              <th>Ağ</th>
+              <th>Gas (anlık)</th>
+              <th>Basit transfer</th>
+              <th>Bugünkü işlem</th>
+              <th>DEX hacmi (24s)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note">Gas her 15 saniyede yenilenir. "Bugünkü işlem" UTC gün başından itibaren sayılır.</p>
+    </section>
+
+    <section>
+      <h2>Bugünün NFT mintleri</h2>
+      <p class="note">Sadece o ağda son 24 saatte öne çıkan (gerçek hacmi olan) koleksiyonlar listelenir. Sahte koleksiyonlar filtrelenir, link verilmez.</p>
+      <div id="nfts"></div>
+    </section>
+  </main>
+
+  <footer>
+    Veri: Blockscout, mempool.space, Blockchair, DefiLlama, OpenSea, Magic Eden. Yatırım tavsiyesi değildir.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

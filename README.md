@@ -1,0 +1,22 @@
+# Chain Pulse
+
+Read-only dashboard for Ethereum, Base, Ink, Robinhood Chain and Bitcoin:
+
+- Live gas price and the cost of a simple transfer (refreshes every 15 s)
+- Transactions today (UTC; Bitcoin: last 24 h)
+- DEX volume, last 24 h
+- Today's NFT mints with mint price and floor (trending collections only)
+
+No wallet connection, no signatures, no outbound links.
+
+## How it works
+
+- `index.html`, `app.js`, `style.css`: static page. Gas, tx and DEX data are fetched in the browser from Blockscout, mempool.space, Blockchair and DefiLlama.
+- `scripts/fetch-nfts.mjs`: run hourly by GitHub Actions (`.github/workflows/nfts.yml`), writes `data/nfts.json` from OpenSea (EVM) and Magic Eden (Ordinals).
+
+## Setup
+
+1. Add an OpenSea API key as the repository secret `OPENSEA_API_KEY`.
+2. Enable GitHub Pages (deploy from branch `main`, root folder).
+
+Local preview: `npx http-server . -p 8137`
