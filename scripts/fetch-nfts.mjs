@@ -2,7 +2,7 @@
 // Runs in GitHub Actions (hourly). Needs OPENSEA_API_KEY.
 //
 // Per chain the value is:
-//   [{ name, volume, volumeSymbol, floor, floorSymbol, sales }, ...]  top collections by 24h volume ([] = no trading)
+//   [{ name, image, volume, volumeSymbol, floor, floorSymbol, sales }, ...]  top collections by 24h volume ([] = no trading)
 //   null                                           source unavailable (missing key, unsupported chain, error)
 
 import { writeFile, mkdir } from "node:fs/promises";
@@ -39,6 +39,7 @@ async function collectionStats(c) {
   if (!day.volume) return null;
   return {
     name: c.name || c.collection,
+    image: c.image_url || null,
     volume: round(day.volume),
     floor: st.total?.floor_price ? round(st.total.floor_price) : null,
     volumeSymbol: st.total?.volume_symbol || "ETH",

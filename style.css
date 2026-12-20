@@ -125,3 +125,32 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .nft-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nft-row { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .nft-row span { white-space: nowrap; }
+
+/* ---------- visuals: icons, thumbnails, sparkline, volume bar ---------- */
+.chain-icon { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; background: var(--card-base); }
+.chain-icon:not(.broken) + .dot { display: none; }
+.chain-icon.broken { display: none; }
+
+.card:has(> .spark) > .spark { grid-column: 1 / -1; }
+.spark { position: relative; height: 36px; margin: 6px 0 10px; cursor: crosshair; }
+.spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.spark-empty { color: var(--muted); font-size: 11px; line-height: 36px; }
+.spark-dot, .spark-tip { position: absolute; pointer-events: none; opacity: 0; }
+.spark-dot { width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--card-base); }
+.spark-tip {
+  top: -22px; transform: translateX(-50%); white-space: nowrap;
+  background: var(--text); color: var(--bg); font-size: 11px; padding: 2px 6px; border-radius: 4px;
+}
+.spark.hover .spark-dot, .spark.hover .spark-tip { opacity: 1; }
+
+.bar { height: 6px; border-radius: 3px; margin: 6px 12px 2px 0; background: color-mix(in srgb, var(--c) 22%, transparent); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+
+.nft { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.nft-img { grid-row: span 2; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.nft-img.placeholder { display: grid; place-items: center; color: var(--muted); font-weight: 600; }
+.nft-img.broken { visibility: hidden; }
+/* NFT cards: list fills the card instead of floating in the middle */
+#nfts .card { justify-content: flex-start; }
+#nfts .nft-list { flex: 1; grid-template-rows: repeat(5, 1fr); }
+@media (max-width: 860px) { #nfts .nft-list { grid-template-rows: none; } }

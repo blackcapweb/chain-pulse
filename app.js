@@ -1,18 +1,18 @@
 // Chain Pulse — everything here is read-only. No wallet, no signatures, no links.
 
 const CHAINS = [
-  { id: "ethereum",  name: "Ethereum",        color: "#8a92b2", explorer: "https://eth.blockscout.com",              rpc: "https://ethereum-rpc.publicnode.com",   llama: "ethereum" },
-  { id: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org",              llama: "base" },
-  { id: "arbitrum",  name: "Arbitrum",        color: "#28a0f0", explorer: "https://arbitrum.blockscout.com",          rpc: "https://arb1.arbitrum.io/rpc",          llama: "arbitrum" },
-  { id: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
-  { id: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
-  { id: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon-bor-rpc.publicnode.com", llama: "polygon", coin: "POL" },
-  { id: "avalanche", name: "Avalanche",       color: "#e84142",                                                rpc: "https://avalanche-c-chain-rpc.publicnode.com", llama: "avalanche", coin: "AVAX", estimateTx: true },
-  { id: "solana",    name: "Solana",          color: "#14f195", solana: "https://solana-rpc.publicnode.com",    llama: "solana", coin: "SOL" },
-  { id: "bnb",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB", estimateTx: true },
-  { id: "hyperliquid", name: "Hyperliquid",   color: "#50e3c2",                                                rpc: "https://rpc.hyperliquid.xyz/evm",     llama: "hyperliquid l1", coin: "HYPE", estimateTx: true },
-  { id: "apechain",  name: "ApeChain",        color: "#9db8ff",                                                rpc: "https://rpc.apechain.com/http",       llama: "apechain", coin: "APE", estimateTx: true },
-  { id: "bitcoin",   name: "Bitcoin",         color: "#f7931a", llama: "bitcoin" },
+  { id: "ethereum", icon: "ethereum",  name: "Ethereum",        color: "#8a92b2", explorer: "https://eth.blockscout.com",              rpc: "https://ethereum-rpc.publicnode.com",   llama: "ethereum" },
+  { id: "base", icon: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org",              llama: "base" },
+  { id: "arbitrum", icon: "arbitrum",  name: "Arbitrum",        color: "#28a0f0", explorer: "https://arbitrum.blockscout.com",          rpc: "https://arb1.arbitrum.io/rpc",          llama: "arbitrum" },
+  { id: "ink", icon: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
+  { id: "robinhood", icon: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
+  { id: "polygon", icon: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon-bor-rpc.publicnode.com", llama: "polygon", coin: "POL" },
+  { id: "avalanche", icon: "avalanche", name: "Avalanche",       color: "#e84142",                                                rpc: "https://avalanche-c-chain-rpc.publicnode.com", llama: "avalanche", coin: "AVAX", estimateTx: true },
+  { id: "solana", icon: "solana",    name: "Solana",          color: "#14f195", solana: "https://solana-rpc.publicnode.com",    llama: "solana", coin: "SOL" },
+  { id: "bnb", icon: "bsc",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB", estimateTx: true },
+  { id: "hyperliquid", icon: "hyperliquid", name: "Hyperliquid",   color: "#50e3c2",                                                rpc: "https://rpc.hyperliquid.xyz/evm",     llama: "hyperliquid l1", coin: "HYPE", estimateTx: true },
+  { id: "apechain", icon: "apechain",  name: "ApeChain",        color: "#9db8ff",                                                rpc: "https://rpc.apechain.com/http",       llama: "apechain", coin: "APE", estimateTx: true },
+  { id: "bitcoin", icon: "bitcoin",   name: "Bitcoin",         color: "#f7931a", llama: "bitcoin" },
 ];
 // Column 3 (NFT) shows these chains
 const NFT_CHAINS = ["ethereum", "base", "ink", "robinhood", "bnb"];
@@ -23,6 +23,19 @@ const ETH_TRANSFER_GAS = 21_000;
 const BTC_TX_VBYTES = 140; // typical 1-in 2-out segwit transaction
 
 const state = {}; // per-chain values
+
+// ---------- gas history (kept in this browser, last 30 minutes) ----------
+const HIST_KEY = "gasHistory", HIST_MAX_AGE = 30 * 60_000;
+const gasHist = (() => {
+  try { return JSON.parse(localStorage.getItem(HIST_KEY)) || {}; } catch { return {}; }
+})();
+function pushGas(id, value, label) {
+  const now = Date.now();
+  const h = (gasHist[id] || []).filter(p => now - p.t < HIST_MAX_AGE);
+  h.push({ t: now, v: value, l: label });
+  gasHist[id] = h;
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(gasHist)); } catch {}
+}
 CHAINS.forEach(c => (state[c.id] = {}));
 
 // ---------- helpers ----------
@@ -90,6 +103,7 @@ async function loadEvmGas(c) {
   const gwei = base + tips[Math.floor(tips.length / 2)];
   const usd = coinUsd[c.coin || "ETH"];
   state[c.id].gas = fmtGwei(gwei);
+  pushGas(c.id, gwei, fmtGwei(gwei));
   state[c.id].transferUsd = usd ? gwei * 1e-9 * ETH_TRANSFER_GAS * usd : null;
   state[c.id].gasErr = null;
 }
@@ -125,6 +139,7 @@ async function loadSolanaGas(c) {
   const microLamportsPerCu = p[Math.floor(p.length / 2)] || 0;
   const lamports = 5000 + microLamportsPerCu * SOL_TRANSFER_CU / 1e6;
   state[c.id].gas = Math.round(lamports).toLocaleString("en-US") + " lamports";
+  pushGas(c.id, lamports, state[c.id].gas);
   state[c.id].transferUsd = coinUsd.SOL ? lamports / 1e9 * coinUsd.SOL : null;
   state[c.id].gasErr = null;
 }
@@ -163,6 +178,7 @@ async function loadBitcoinGas() {
   ]);
   const sat = fees.halfHourFee;
   state.bitcoin.gas = sat + " sat/vB";
+  pushGas("bitcoin", sat, state.bitcoin.gas);
   state.bitcoin.transferUsd = (sat * BTC_TX_VBYTES / 1e8) * prices.USD;
   state.bitcoin.gasErr = null;
 }
@@ -204,20 +220,83 @@ async function refreshSlow() {
 }
 
 // ---------- render ----------
-const chainHead = c => el("div", { class: "chain" }, el("span", { class: "dot", style: "background:" + c.color }), c.name);
+const ICON_BASE = "https://icons.llamao.fi/icons/chains/rsz_";
+function img(src, cls, alt = "") {
+  const i = el("img", { class: cls, src, alt, loading: "lazy", referrerpolicy: "no-referrer", decoding: "async" });
+  i.addEventListener("error", () => i.classList.add("broken")); // keep layout, hide broken images
+  return i;
+}
+const chainHead = c => el("div", { class: "chain" },
+  img(ICON_BASE + c.icon + ".jpg", "chain-icon"),
+  el("span", { class: "dot", style: "background:" + c.color }), c.name);
 const stat = (label, value, hint) => el("div", { class: "stat" },
   el("div", { class: "label" }, label),
   el("div", { class: "value" }, value),
   ...(hint ? [el("div", { class: "dim" }, hint)] : []));
 
+// Sparkline: 2px line in the chain color, hover shows the nearest point (time + value).
+const SVG_NS = "http://www.w3.org/2000/svg";
+function sparkline(points, color) {
+  const wrap = el("div", { class: "spark" });
+  if (points.length < 2) {
+    wrap.append(el("div", { class: "spark-empty" }, "Trend builds while this page is open…"));
+    return wrap;
+  }
+  const W = 200, H = 36, pad = 3;
+  const vs = points.map(p => p.v), min = Math.min(...vs), max = Math.max(...vs);
+  const t0 = points[0].t, t1 = points.at(-1).t;
+  const x = t => pad + (W - 2 * pad) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0));
+  const y = v => max === min ? H / 2 : H - pad - (H - 2 * pad) * (v - min) / (max - min);
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Gas over the last ${Math.round((t1 - t0) / 60000)} min: low ${points[vs.indexOf(min)].l}, high ${points[vs.indexOf(max)].l}`);
+  const line = document.createElementNS(SVG_NS, "polyline");
+  line.setAttribute("points", points.map(p => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" "));
+  line.setAttribute("fill", "none");
+  line.setAttribute("stroke", color);
+  line.setAttribute("stroke-width", "2");
+  line.setAttribute("vector-effect", "non-scaling-stroke");
+  line.setAttribute("stroke-linejoin", "round");
+  line.setAttribute("stroke-linecap", "round");
+  svg.append(line);
+  const dot = el("span", { class: "spark-dot", style: "background:" + color });
+  const tip = el("span", { class: "spark-tip" });
+  wrap.append(svg, dot, tip);
+  wrap.addEventListener("pointermove", e => {
+    const r = wrap.getBoundingClientRect();
+    const tx = t0 + (t1 - t0) * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const p = points.reduce((a, b) => Math.abs(b.t - tx) < Math.abs(a.t - tx) ? b : a);
+    const px = x(p.t) / W * r.width, py = y(p.v) / H * r.height;
+    dot.style.left = px + "px"; dot.style.top = py + "px";
+    tip.textContent = utcTime(new Date(p.t)) + " · " + p.l;
+    tip.style.left = Math.min(Math.max(px, 60), r.width - 60) + "px";
+    wrap.classList.add("hover");
+  });
+  wrap.addEventListener("pointerleave", () => wrap.classList.remove("hover"));
+  return wrap;
+}
+
+// Thin bar: this chain's DEX volume relative to the largest chain on the page.
+function volumeBar(value, max, color) {
+  const pct = value && max ? Math.max(1.5, 100 * value / max) : 0;
+  return el("div", { class: "bar", style: "--c:" + color, title: value ? `${fmtUsd(value)} · ${(100 * value / max).toFixed(1)}% of the top chain` : "" },
+    el("span", { style: `width:${pct}%` }));
+}
+
+const withBar = (node, bar) => (node.append(bar), node);
+
 function renderChains() {
+  const maxDex = Math.max(0, ...CHAINS.map(c => state[c.id].dex || 0));
   document.getElementById("chains").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
     const gas = s.gasErr ? el("span", { class: "err" }, "unavailable") : (s.gas ?? "…");
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
       stat("Gas", gas),
       stat("Simple transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)),
-      stat("DEX volume", s.dex == null ? "—" : fmtUsd(s.dex), "last 24h"),
+      sparkline(gasHist[c.id] || [], c.color),
+      withBar(stat("DEX volume", s.dex == null ? "—" : fmtUsd(s.dex), "last 24h"), volumeBar(s.dex, maxDex, c.color)),
       stat("Transactions", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday),
         s.txIs24h ? "last 24h" : s.txEstimated ? "today (UTC), estimate" : "today (UTC)"));
   }));
@@ -239,6 +318,7 @@ async function loadNfts() {
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "nft-list" }, ...list.map((n, i) => {
       const vSym = " " + (n.volumeSymbol || n.symbol || ""), fSym = " " + (n.floorSymbol || n.symbol || "");
       return el("div", { class: "nft rank-" + (i + 1) },
+        n.image ? img(n.image, "nft-img") : el("div", { class: "nft-img placeholder" }, String(i + 1)),
         el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
         el("div", { class: "nft-row" },
           el("span", {}, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
