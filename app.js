@@ -3,9 +3,12 @@
 const CHAINS = [
   { id: "ethereum",  name: "Ethereum",        color: "#8a92b2", explorer: "https://eth.blockscout.com",              rpc: "https://ethereum-rpc.publicnode.com",   llama: "ethereum" },
   { id: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org",              llama: "base" },
+  { id: "arbitrum",  name: "Arbitrum",        color: "#28a0f0", explorer: "https://arbitrum.blockscout.com",          rpc: "https://arb1.arbitrum.io/rpc",          llama: "arbitrum" },
   { id: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
   { id: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
-  { id: "bnb",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB" },
+  { id: "bnb",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB", estimateTx: true },
+  { id: "hyperliquid", name: "Hyperliquid",   color: "#50e3c2",                                                rpc: "https://rpc.hyperliquid.xyz/evm",     llama: "hyperliquid l1", coin: "HYPE", estimateTx: true },
+  { id: "apechain",  name: "ApeChain",        color: "#9db8ff",                                                rpc: "https://rpc.apechain.com/http",       llama: "apechain", coin: "APE", estimateTx: true },
   { id: "bitcoin",   name: "Bitcoin",         color: "#f7931a", llama: "bitcoin" },
 ];
 // Column 3 (NFT) shows these chains
@@ -61,7 +64,7 @@ function el(tag, attrs = {}, ...children) {
 
 // ---------- data loaders ----------
 let ethUsd = null; // ETH price, from the explorer stats
-let bnbUsd = null; // BNB price, from Coinbase
+const coinUsd = {}; // non-ETH gas coin prices (BNB, HYPE, APE), from Coinbase
 
 async function rpc(url, calls) {
   const ctrl = new AbortController();
@@ -82,31 +85,38 @@ async function loadEvmGas(c) {
   const base = parseInt(result.baseFeePerGas.at(-1), 16) / 1e9;
   const tips = result.reward.map(x => parseInt(x[0], 16) / 1e9).sort((a, b) => a - b);
   const gwei = base + tips[Math.floor(tips.length / 2)];
-  const usd = c.coin === "BNB" ? bnbUsd : ethUsd;
+  const usd = c.coin ? coinUsd[c.coin] : ethUsd;
   state[c.id].gas = fmtGwei(gwei);
   state[c.id].transferUsd = usd ? gwei * 1e-9 * ETH_TRANSFER_GAS * usd : null;
   state[c.id].gasErr = null;
 }
 
-// BNB Chain has no free "transactions today" API, so we estimate:
+// Some chains (BNB, Hyperliquid, ApeChain) have no free "transactions today" API, so we estimate:
 // blocks since 00:00 UTC x average tx per block (from 40 blocks sampled evenly across the day).
-async function loadBnbTx(c) {
-  const [latest] = await rpc(c.rpc, [["eth_getBlockByNumber", ["latest", false]]]);
+async function estimateTxToday(c) {
+  const url = c.rpc;
+  const [latest] = await rpc(url, [["eth_getBlockByNumber", ["latest", false]]]);
   const n = parseInt(latest.number, 16), ts = parseInt(latest.timestamp, 16);
-  const [older] = await rpc(c.rpc, [["eth_getBlockByNumber", ["0x" + (n - 10000).toString(16), false]]]);
+  const [older] = await rpc(url, [["eth_getBlockByNumber", ["0x" + (n - 10000).toString(16), false]]]);
   const blockTime = (ts - parseInt(older.timestamp, 16)) / 10000;
   const midnight = new Date(); midnight.setUTCHours(0, 0, 0, 0);
   const blocksToday = Math.max(1, Math.round((ts - midnight.getTime() / 1000) / blockTime));
   const samples = Array.from({ length: 40 }, (_, i) => n - Math.floor(i * blocksToday / 40));
-  const counts = await rpc(c.rpc, samples.map(b => ["eth_getBlockTransactionCountByNumber", ["0x" + b.toString(16)]]));
+  // small sequential batches: some public RPCs (Hyperliquid) reject or rate-limit large batches
+  const counts = [];
+  for (let i = 0; i < samples.length; i += 10) {
+    const part = await rpc(url, samples.slice(i, i + 10).map(b => ["eth_getBlockTransactionCountByNumber", ["0x" + b.toString(16)]]));
+    counts.push(...part);
+  }
+  if (!counts.some(Boolean)) throw new Error("no samples");
   const valid = counts.filter(Boolean).map(x => parseInt(x, 16));
   state[c.id].txToday = valid.reduce((a, b) => a + b, 0) / valid.length * blocksToday;
   state[c.id].txEstimated = true;
 }
 
-async function loadBnbPrice() {
-  const d = await getJSON("https://api.coinbase.com/v2/prices/BNB-USD/spot");
-  bnbUsd = Number(d.data.amount);
+async function loadCoinPrice(coin) {
+  const d = await getJSON("https://api.coinbase.com/v2/prices/" + coin + "-USD/spot");
+  coinUsd[coin] = Number(d.data.amount);
 }
 
 async function loadEvmStats(c) {
@@ -153,8 +163,8 @@ async function refreshSlow() {
   await Promise.all([
     loadBitcoinTx().catch(() => {}),
     ...CHAINS.filter(c => c.explorer).map(c => loadEvmStats(c).catch(() => {})),
-    loadBnbTx(CHAINS.find(c => c.id === "bnb")).catch(() => {}),
-    loadBnbPrice().catch(() => {}),
+    ...CHAINS.filter(c => c.estimateTx).map(c => estimateTxToday(c).catch(() => {})),
+    ...[...new Set(CHAINS.map(c => c.coin).filter(Boolean))].map(coin => loadCoinPrice(coin).catch(() => {})),
     ...CHAINS.map(c => loadDex(c).catch(() => (state[c.id].dex = null))),
   ]);
   renderChains();
@@ -171,13 +181,13 @@ function renderChains() {
   document.getElementById("gas").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
     const value = s.gasErr ? el("span", { class: "err" }, "okunamadı") : (s.gas ?? "…");
-    return el("div", { class: "card" }, chainHead(c),
+    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
       stat("Gas", value),
       stat("Basit transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)));
   }));
   document.getElementById("activity").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
-    return el("div", { class: "card" }, chainHead(c),
+    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
       stat("DEX hacmi", s.dex == null ? "—" : fmtUsd(s.dex), "son 24 saat"),
       stat("İşlem sayısı", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday), s.txIs24h ? "son 24 saat" : s.txEstimated ? "bugün (UTC), tahmini" : "bugün (UTC)"));
   }));
