@@ -15,13 +15,24 @@
   <header>
     <div>
       <h1>Chain Pulse</h1>
-      <p class="sub">Live network status. No links, just data. A wallet is only used for an optional 0.00001 ETH support payment.</p>
+      <p class="sub">Live network status. No links, just data.</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="connect" class="connect-btn" title="One plain ETH transfer on Base. No approvals, no signatures.">Connect · last 1h sales · 0.00001 ETH/day</button>
+      <span id="pay-status" class="pay-status"></span>
     </div>
     <div class="theme-switch" role="group" aria-label="Theme">
       <button type="button" data-theme-choice="light">☀ Light</button>
       <button type="button" data-theme-choice="dark">☾ Dark</button>
     </div>
   </header>
+
+  <main class="columns single" id="sales-wrap" hidden>
+    <section class="sales-section">
+      <h2>NFT sales in the last hour</h2>
+      <div id="sales"></div>
+    </section>
+  </main>
 
   <main class="columns">
     <section>
@@ -37,13 +48,6 @@
     </section>
   </main>
 
-<main class="columns single">
-    <section class="sales-section">
-      <h2>NFT sales in the last hour</h2>
-      <p class="note">Every sale of the top collections above, newest first. Unlock for 24h with a 0.00001 ETH support payment on Base.</p>
-      <div id="sales"></div>
-    </section>
-  </main>
 
   <footer>
     Data: Blockscout, mempool.space, Blockchair, DefiLlama, OpenSea, Coinbase. Not investment advice.

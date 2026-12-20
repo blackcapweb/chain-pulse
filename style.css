@@ -172,14 +172,12 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 /* ---------- last-hour sales (paid) ---------- */
 .columns.single { grid-template-columns: minmax(0, 1fr); }
 .columns > section.sales-section { --panel: var(--panel-2); --frame: var(--frame-2); }
-.lock { align-items: center; text-align: center; gap: 10px; padding: 28px 16px; }
-.lock-icon { font-size: 32px; }
-.lock-title { font-size: 18px; font-weight: 700; }
-.lock-safe { list-style: none; padding: 0; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
-.lock-safe li::before { content: "✓ "; color: #2fbf71; font-weight: 700; }
-.pay-btn { margin-top: 6px; padding: 10px 18px; border-radius: 999px; border: 0; font: inherit; font-weight: 700; cursor: pointer; background: #0052ff; color: #fff; }
-.pay-btn:disabled { background: var(--btn-bg); color: var(--muted); cursor: not-allowed; }
-.pay-status { font-size: 13px; color: var(--text); }
+.top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; }
+.connect-btn { padding: 6px 12px; border-radius: 999px; border: 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: #0052ff; color: #fff; white-space: nowrap; }
+.connect-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.connect-btn[hidden] { display: none; }
+.pay-status { font-size: 12px; color: var(--muted); }
+#sales-wrap[hidden] { display: none; }
 .sales-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .sales-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .sales-count { color: var(--muted); font-size: 13px; }

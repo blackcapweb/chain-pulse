@@ -394,11 +394,12 @@ async function verifyPayment(hash, from) {
 }
 
 let payStatus = "";
+function setStatus(t) { payStatus = t; document.getElementById("pay-status").textContent = t; }
 async function payAndUnlock() {
   const eth = window.ethereum;
-  if (!eth) { payStatus = "No browser wallet found. Install MetaMask, Rabby or Coinbase Wallet."; return loadSales(); }
+  if (!eth) { return setStatus("No browser wallet found."); }
   try {
-    payStatus = "Connect your wallet…"; loadSales();
+    setStatus("Connect your wallet…");
     const [from] = await eth.request({ method: "eth_requestAccounts" });
     try {
       await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_CHAIN_ID }] });
@@ -407,15 +408,15 @@ async function payAndUnlock() {
       await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: BASE_CHAIN_ID, chainName: "Base",
         nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [BASE_RPC], blockExplorerUrls: ["https://basescan.org"] }] });
     }
-    payStatus = `Confirm the ${PAY_LABEL} transfer in your wallet…`; loadSales();
+    setStatus(`Confirm ${PAY_LABEL} in your wallet…`);
     const hash = await eth.request({ method: "eth_sendTransaction",
       params: [{ from, to: PAY_TO, value: "0x" + PAY_WEI.toString(16), chainId: BASE_CHAIN_ID }] });
-    payStatus = "Waiting for the payment to confirm on Base…"; loadSales();
-    if (!(await verifyPayment(hash, from))) { payStatus = "Payment could not be confirmed. Nothing was unlocked."; return loadSales(); }
+    setStatus("Confirming on Base…");
+    if (!(await verifyPayment(hash, from))) return setStatus("Payment not confirmed. Nothing unlocked.");
     localStorage.setItem(UNLOCK_KEY, JSON.stringify({ hash, until: Date.now() + UNLOCK_MS }));
-    payStatus = "";
+    setStatus("");
   } catch (e) {
-    payStatus = e?.code === 4001 ? "Cancelled in the wallet. Nothing was paid." : "Something went wrong: " + (e?.message || e);
+    setStatus(e?.code === 4001 ? "Cancelled. Nothing paid." : "Error: " + (e?.message || e));
   }
   loadSales();
 }
@@ -425,23 +426,13 @@ const ago = t => {
   return m < 1 ? "just now" : m + " min ago";
 };
 
-function lockCard() {
-  const btn = el("button", { type: "button", class: "pay-btn" }, PAY_TO ? `Unlock 24h · ${PAY_LABEL} on Base` : "Payments not set up yet");
-  if (PAY_TO) btn.addEventListener("click", payAndUnlock); else btn.disabled = true;
-  return el("div", { class: "card lock" },
-    el("div", { class: "lock-icon" }, "🔒"),
-    el("div", { class: "lock-title" }, "See every NFT sale of the last hour"),
-    el("ul", { class: "lock-safe" },
-      el("li", {}, `One plain ${PAY_LABEL} transfer on Base, nothing else`),
-      el("li", {}, "No approvals, no signatures, no access to your tokens"),
-      el("li", {}, "Access lasts 24 hours in this browser")),
-    btn,
-    payStatus ? el("div", { class: "pay-status" }, payStatus) : "");
-}
-
 async function loadSales() {
   const box = document.getElementById("sales");
-  if (!unlockedUntil()) return box.replaceChildren(lockCard());
+  const btn = document.getElementById("connect");
+  const until = unlockedUntil();
+  document.getElementById("sales-wrap").hidden = !until;
+  btn.hidden = !!until;
+  if (!until) return;
   let data;
   try { data = await getJSON("data/sales.json?t=" + Date.now()); }
   catch { return box.replaceChildren(el("div", { class: "card empty" }, "Sales data is not ready yet.")); }
@@ -478,6 +469,11 @@ setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
 loadSales();
 setInterval(loadSales, SLOW_REFRESH_MS);
+{
+  const btn = document.getElementById("connect");
+  if (PAY_TO) btn.addEventListener("click", payAndUnlock);
+  else { btn.disabled = true; btn.title = "Payments not set up yet"; }
+}
 
 // ---------- light / dark mode ----------
 function setTheme(theme, save) {
