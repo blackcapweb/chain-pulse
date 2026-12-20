@@ -5,8 +5,11 @@ const CHAINS = [
   { id: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org",              llama: "base" },
   { id: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
   { id: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
+  { id: "bnb",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB" },
   { id: "bitcoin",   name: "Bitcoin",         color: "#f7931a", llama: "bitcoin" },
 ];
+// Column 3 (NFT) shows these chains
+const NFT_CHAINS = ["ethereum", "base", "ink", "robinhood", "bnb"];
 
 const GAS_REFRESH_MS = 15_000;
 const SLOW_REFRESH_MS = 5 * 60_000;
@@ -58,28 +61,52 @@ function el(tag, attrs = {}, ...children) {
 
 // ---------- data loaders ----------
 let ethUsd = null; // ETH price, from the explorer stats
+let bnbUsd = null; // BNB price, from Coinbase
 
-// Gas = next block's base fee + median priority tip of the last 10 blocks, read directly from the chain.
-async function loadEvmGas(c) {
+async function rpc(url, calls) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 15_000);
   try {
-    const r = await fetch(c.rpc, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_feeHistory", params: [10, "latest", [50]] }),
-      signal: ctrl.signal,
-    });
-    const { result } = await r.json();
-    const base = parseInt(result.baseFeePerGas.at(-1), 16) / 1e9;
-    const tips = result.reward.map(x => parseInt(x[0], 16) / 1e9).sort((a, b) => a - b);
-    const gwei = base + tips[Math.floor(tips.length / 2)];
-    state[c.id].gas = fmtGwei(gwei);
-    state[c.id].transferUsd = ethUsd ? gwei * 1e-9 * ETH_TRANSFER_GAS * ethUsd : null;
-    state[c.id].gasErr = null;
+    const body = calls.map(([method, params], i) => ({ jsonrpc: "2.0", id: i, method, params }));
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
+    const res = await r.json();
+    return calls.map((_, i) => res.find(x => x.id === i)?.result);
   } finally {
     clearTimeout(t);
   }
+}
+
+// Gas = next block's base fee + median priority tip of the last 10 blocks, read directly from the chain.
+async function loadEvmGas(c) {
+  const [result] = await rpc(c.rpc, [["eth_feeHistory", [10, "latest", [50]]]]);
+  const base = parseInt(result.baseFeePerGas.at(-1), 16) / 1e9;
+  const tips = result.reward.map(x => parseInt(x[0], 16) / 1e9).sort((a, b) => a - b);
+  const gwei = base + tips[Math.floor(tips.length / 2)];
+  const usd = c.coin === "BNB" ? bnbUsd : ethUsd;
+  state[c.id].gas = fmtGwei(gwei);
+  state[c.id].transferUsd = usd ? gwei * 1e-9 * ETH_TRANSFER_GAS * usd : null;
+  state[c.id].gasErr = null;
+}
+
+// BNB Chain has no free "transactions today" API, so we estimate:
+// blocks since 00:00 UTC x average tx per block (from 40 blocks sampled evenly across the day).
+async function loadBnbTx(c) {
+  const [latest] = await rpc(c.rpc, [["eth_getBlockByNumber", ["latest", false]]]);
+  const n = parseInt(latest.number, 16), ts = parseInt(latest.timestamp, 16);
+  const [older] = await rpc(c.rpc, [["eth_getBlockByNumber", ["0x" + (n - 10000).toString(16), false]]]);
+  const blockTime = (ts - parseInt(older.timestamp, 16)) / 10000;
+  const midnight = new Date(); midnight.setUTCHours(0, 0, 0, 0);
+  const blocksToday = Math.max(1, Math.round((ts - midnight.getTime() / 1000) / blockTime));
+  const samples = Array.from({ length: 40 }, (_, i) => n - Math.floor(i * blocksToday / 40));
+  const counts = await rpc(c.rpc, samples.map(b => ["eth_getBlockTransactionCountByNumber", ["0x" + b.toString(16)]]));
+  const valid = counts.filter(Boolean).map(x => parseInt(x, 16));
+  state[c.id].txToday = valid.reduce((a, b) => a + b, 0) / valid.length * blocksToday;
+  state[c.id].txEstimated = true;
+}
+
+async function loadBnbPrice() {
+  const d = await getJSON("https://api.coinbase.com/v2/prices/BNB-USD/spot");
+  bnbUsd = Number(d.data.amount);
 }
 
 async function loadEvmStats(c) {
@@ -126,6 +153,8 @@ async function refreshSlow() {
   await Promise.all([
     loadBitcoinTx().catch(() => {}),
     ...CHAINS.filter(c => c.explorer).map(c => loadEvmStats(c).catch(() => {})),
+    loadBnbTx(CHAINS.find(c => c.id === "bnb")).catch(() => {}),
+    loadBnbPrice().catch(() => {}),
     ...CHAINS.map(c => loadDex(c).catch(() => (state[c.id].dex = null))),
   ]);
   renderChains();
@@ -150,7 +179,7 @@ function renderChains() {
     const s = state[c.id];
     return el("div", { class: "card" }, chainHead(c),
       stat("DEX hacmi", s.dex == null ? "—" : fmtUsd(s.dex), "son 24 saat"),
-      stat("İşlem sayısı", fmtInt(s.txToday), s.txIs24h ? "son 24 saat" : "bugün (UTC)"));
+      stat("İşlem sayısı", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday), s.txIs24h ? "son 24 saat" : s.txEstimated ? "bugün (UTC), tahmini" : "bugün (UTC)"));
   }));
 }
 
@@ -163,16 +192,17 @@ async function loadNfts() {
     box.replaceChildren(el("div", { class: "card empty" }, "NFT verisi henüz hazır değil."));
     return;
   }
-  const cards = CHAINS.map(c => {
-    const list = data.chains?.[c.id];
-    if (list == null) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
-    if (!list.length) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Bugün filtreyi geçen mint yok."));
-    return el("div", { class: "card" }, chainHead(c), ...list.map(n => el("div", { class: "nft" },
+  const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
+    const n = data.chains?.[c.id];
+    if (n === undefined || n === null) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
+    if (n === false) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
+    const sym = " " + (n.symbol || "");
+    return el("div", { class: "card" }, chainHead(c),
       el("div", { class: "nft-name" }, n.name),
-      el("div", { class: "nft-row" },
-        el("span", {}, "Mint: " + (n.mintPrice == null ? "—" : n.mintPrice === 0 ? "Ücretsiz" : n.mintPrice + " " + n.symbol)),
-        el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + " " + n.symbol)),
-        el("span", {}, fmtInt(n.mintsToday) + " mint")))));
+      el("div", { class: "nft-grid" },
+        stat("24s hacim", n.volume == null ? "—" : n.volume + sym),
+        stat("Floor", n.floor == null ? "—" : n.floor + sym),
+        stat("24s satış", fmtInt(n.sales))));
   });
   const when = data.updatedAt ? "Güncelleme: " + new Date(data.updatedAt).toLocaleTimeString("tr-TR") : "";
   box.replaceChildren(el("p", { class: "note" }, when), ...cards);

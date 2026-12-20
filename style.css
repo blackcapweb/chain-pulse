@@ -63,3 +63,5 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .stack > .card:has(> .stat) { display: grid; grid-template-columns: 1fr 1fr; align-content: center; column-gap: 8px; }
 .stack > .card:has(> .stat) > .chain { grid-column: 1 / -1; }
 .stack > p { flex: none; }
+.nft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.nft-grid .value { font-size: 15px; }
