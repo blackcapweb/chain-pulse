@@ -204,9 +204,9 @@ async function loadNfts() {
   }
   const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
     const list = data.chains?.[c.id];
-    if (!Array.isArray(list)) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
-    if (!list.length) return el("div", { class: "card" }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
-    return el("div", { class: "card" }, chainHead(c), ...list.map((n, i) => {
+    if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "NFT verisi şu an alınamıyor."));
+    if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "Son 24 saatte NFT işlemi yok."));
+    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), ...list.map((n, i) => {
       const sym = " " + (n.symbol || "");
       return el("div", { class: "nft rank-" + (i + 1) },
         el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
