@@ -1,10 +1,10 @@
 // Chain Pulse — everything here is read-only. No wallet, no signatures, no links.
 
 const CHAINS = [
-  { id: "ethereum",  name: "Ethereum",        color: "#8a92b2", explorer: "https://eth.blockscout.com",               llama: "ethereum" },
-  { id: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",              llama: "base" },
-  { id: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",          llama: "ink" },
-  { id: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",   llama: "robinhood chain" },
+  { id: "ethereum",  name: "Ethereum",        color: "#8a92b2", explorer: "https://eth.blockscout.com",              rpc: "https://ethereum-rpc.publicnode.com",   llama: "ethereum" },
+  { id: "base",      name: "Base",            color: "#0052ff", explorer: "https://base.blockscout.com",             rpc: "https://mainnet.base.org",              llama: "base" },
+  { id: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
+  { id: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
   { id: "bitcoin",   name: "Bitcoin",         color: "#f7931a", llama: "bitcoin" },
 ];
 
@@ -57,14 +57,35 @@ function el(tag, attrs = {}, ...children) {
 }
 
 // ---------- data loaders ----------
-async function loadEvm(c) {
+let ethUsd = null; // ETH price, from the explorer stats
+
+// Gas = next block's base fee + median priority tip of the last 10 blocks, read directly from the chain.
+async function loadEvmGas(c) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const r = await fetch(c.rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_feeHistory", params: [10, "latest", [50]] }),
+      signal: ctrl.signal,
+    });
+    const { result } = await r.json();
+    const base = parseInt(result.baseFeePerGas.at(-1), 16) / 1e9;
+    const tips = result.reward.map(x => parseInt(x[0], 16) / 1e9).sort((a, b) => a - b);
+    const gwei = base + tips[Math.floor(tips.length / 2)];
+    state[c.id].gas = fmtGwei(gwei);
+    state[c.id].transferUsd = ethUsd ? gwei * 1e-9 * ETH_TRANSFER_GAS * ethUsd : null;
+    state[c.id].gasErr = null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function loadEvmStats(c) {
   const s = await getJSON(c.explorer + "/api/v2/stats");
-  const gwei = s.gas_prices?.average ?? s.gas_prices?.fast;
-  const ethUsd = Number(s.coin_price);
-  state[c.id].gas = fmtGwei(gwei);
-  state[c.id].transferUsd = gwei != null && ethUsd ? gwei * 1e-9 * ETH_TRANSFER_GAS * ethUsd : null;
+  if (Number(s.coin_price)) ethUsd = Number(s.coin_price);
   state[c.id].txToday = Number(s.transactions_today);
-  state[c.id].gasErr = null;
 }
 
 async function loadBitcoinGas() {
@@ -94,7 +115,7 @@ async function loadDex(c) {
 
 async function refreshGas() {
   await Promise.all(CHAINS.map(c =>
-    (c.id === "bitcoin" ? loadBitcoinGas() : loadEvm(c)).catch(e => (state[c.id].gasErr = e.message))
+    (c.id === "bitcoin" ? loadBitcoinGas() : loadEvmGas(c)).catch(e => (state[c.id].gasErr = e.message))
   ));
   renderChains();
   document.getElementById("updated").textContent =
@@ -104,6 +125,7 @@ async function refreshGas() {
 async function refreshSlow() {
   await Promise.all([
     loadBitcoinTx().catch(() => {}),
+    ...CHAINS.filter(c => c.explorer).map(c => loadEvmStats(c).catch(() => {})),
     ...CHAINS.map(c => loadDex(c).catch(() => (state[c.id].dex = null))),
   ]);
   renderChains();
@@ -158,8 +180,7 @@ async function loadNfts() {
 
 // ---------- start ----------
 renderChains();
-refreshGas();
-refreshSlow();
+refreshSlow().then(refreshGas); // stats first, so the ETH price is known for transfer costs
 loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);
