@@ -6,7 +6,7 @@
 //   [{ name, image, volume, volumeSymbol, floor, floorSymbol, sales }, ...]  top collections by 24h volume ([] = no trading)
 //   null                                           source unavailable (missing key, unsupported chain, error)
 
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, readFile } from "node:fs/promises";
 
 const KEY = process.env.OPENSEA_API_KEY;
 const OS = "https://api.opensea.io/api/v2";
@@ -22,10 +22,15 @@ const CHAINS = {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const round = n => (n == null || isNaN(n) ? null : Number(Number(n).toPrecision(4)));
 
+// OpenSea rate-limits bursts: space calls out and back off on 429.
+let lastCall = 0;
 async function os(path) {
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const wait = lastCall + 400 - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastCall = Date.now();
     const r = await fetch(OS + path, { headers: { "x-api-key": KEY, accept: "application/json", "user-agent": "chain-pulse" } });
-    if (r.status === 429) { await sleep((Number(r.headers.get("retry-after")) || 5) * 1000); continue; }
+    if (r.status === 429) { await sleep(Math.max(Number(r.headers.get("retry-after")) || 0, 5 * 2 ** attempt) * 1000); continue; }
     if (!r.ok) throw new Error(`${r.status} ${path}`);
     return r.json();
   }
@@ -68,11 +73,13 @@ async function topCollections(slugs) {
   throw lastErr;
 }
 
+// If a chain fails this run, keep its previous data instead of showing a gap.
+const previous = await readFile("data/nfts.json", "utf8").then(JSON.parse).catch(() => ({}));
 const chains = {};
 for (const [id, slugs] of Object.entries(CHAINS)) {
-  if (!KEY) { chains[id] = null; continue; }
+  if (!KEY) { chains[id] = previous.chains?.[id] ?? null; continue; }
   try { chains[id] = await topCollections(slugs); }
-  catch (e) { console.warn(id, e.message); chains[id] = null; }
+  catch (e) { console.warn(id, e.message, "- keeping previous data"); chains[id] = previous.chains?.[id] ?? null; }
 }
 if (!KEY) console.warn("OPENSEA_API_KEY missing: NFT data skipped");
 
@@ -97,12 +104,10 @@ const sales = {};
 for (const [id, list] of Object.entries(chains)) {
   if (!list) { sales[id] = null; continue; }
   const all = [];
-  for (const col of list) all.push(...await lastHourSales(col).catch(e => (console.warn(id, col.slug, e.message), [])));
+  for (const col of list.filter(c => c.slug) /* older files have no slug */) all.push(...await lastHourSales(col).catch(e => (console.warn(id, col.slug, e.message), [])));
   sales[id] = all.sort((a, b) => b.time - a.time);
 }
 
-// slug is only needed here
-for (const list of Object.values(chains)) list?.forEach(c => delete c.slug);
 
 await mkdir("data", { recursive: true });
 await writeFile("data/nfts.json", JSON.stringify({ updatedAt: new Date().toISOString(), chains }, null, 2));

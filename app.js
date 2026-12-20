@@ -6,7 +6,7 @@ const CHAINS = [
   { id: "arbitrum", icon: "arbitrum",  name: "Arbitrum",        color: "#28a0f0", explorer: "https://arbitrum.blockscout.com",          rpc: "https://arb1.arbitrum.io/rpc",          llama: "arbitrum" },
   { id: "ink", icon: "ink",       name: "Ink",             color: "#7132f5", explorer: "https://explorer.inkonchain.com",         rpc: "https://rpc-gel.inkonchain.com",        llama: "ink" },
   { id: "robinhood", icon: "robinhood", name: "Robinhood Chain", color: "#ccff00", explorer: "https://robinhoodchain.blockscout.com",  rpc: "https://rpc.mainnet.chain.robinhood.com",  llama: "robinhood chain" },
-  { id: "polygon", icon: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon-bor-rpc.publicnode.com", histRpc: "https://polygon.drpc.org", llama: "polygon", coin: "POL" },
+  { id: "polygon", icon: "polygon",   name: "Polygon",         color: "#8247e5", explorer: "https://polygon.blockscout.com",          rpc: "https://polygon.drpc.org", rpcBackup: "https://1rpc.io/matic", llama: "polygon", coin: "POL" },
   { id: "avalanche", icon: "avalanche", name: "Avalanche",       color: "#e84142",                                                rpc: "https://avalanche-c-chain-rpc.publicnode.com", llama: "avalanche", coin: "AVAX", estimateTx: true },
   { id: "solana", icon: "solana",    name: "Solana",          color: "#14f195", solana: "https://solana-rpc.publicnode.com",    llama: "solana", coin: "SOL" },
   { id: "bnb", icon: "bsc",       name: "BNB Chain",       color: "#f0b90b",                                                rpc: "https://bsc-rpc.publicnode.com",      llama: "bsc", coin: "BNB", estimateTx: true },
@@ -101,7 +101,8 @@ async function rpc(url, calls) {
 
 // Gas = next block's base fee + median priority tip of the last 10 blocks, read directly from the chain.
 async function loadEvmGas(c) {
-  const [result] = await rpc(c.rpc, [["eth_feeHistory", [10, "latest", [50]]]]);
+  const call = [["eth_feeHistory", [10, "latest", [50]]]];
+  const [result] = await rpc(c.rpc, call).catch(e => (c.rpcBackup ? rpc(c.rpcBackup, call) : Promise.reject(e)));
   const base = parseInt(result.baseFeePerGas.at(-1), 16) / 1e9;
   const tips = result.reward.map(x => parseInt(x[0], 16) / 1e9).sort((a, b) => a - b);
   const gwei = base + tips[Math.floor(tips.length / 2)];
