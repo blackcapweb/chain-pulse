@@ -381,7 +381,7 @@ function saleCard(c, list) {
   const head = el("div", { class: "sales-head" }, chainHead(c),
     el("span", { class: "sales-count" }, Array.isArray(list) ? list.length + " latest sales" : ""));
   if (!Array.isArray(list)) return chainCard(c, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
-  if (!list.length) return chainCard(c, head, el("div", { class: "empty" }, "No sales in the last hour."));
+  if (!list.length) return chainCard(c, head, el("div", { class: "empty" }, "No sales in the last 24h."));
   return chainCard(c, head, el("div", { class: "sale-wrap" }, el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
     x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
     el("div", { class: "sale-name" }, x.name, ...flagTags(x.flags)),
@@ -396,7 +396,7 @@ async function loadNfts() {
   document.body.classList.toggle("connected", on); // paid page: no network/gas column
   document.getElementById("nft-title").textContent = on ? "NFT market" : "Top NFTs of the last 24h";
   document.getElementById("nft-note").textContent = on
-    ? "Left: the 50 latest sales. Right: the 10 top collections of the last 24h."
+    ? "Left: the 100 latest sales. Right: the 10 top collections of the last 24h."
     : "The 10 collections with the highest volume in the last 24h.";
   const free = document.getElementById("nfts"), paid = document.getElementById("paid");
   free.hidden = on; paid.hidden = !on;
@@ -511,7 +511,7 @@ async function payAndUnlock() {
 
 const ago = t => {
   const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
-  return m < 1 ? "just now" : m + " min ago";
+  return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + (m % 60) + " min ago";
 };
 
 // Connected -> "Disconnect" (back to 24h). Paid but disconnected -> "Connect" again, no new payment.

@@ -1,5 +1,5 @@
 // Builds data/nfts.json (top NFT collections by 24h volume, per chain) and
-// data/sales.json (the latest 50 NFT sales per chain, within the last hour).
+// data/sales.json (the latest 100 NFT sales per chain, within the last 24h).
 // Runs in GitHub Actions (every 15 minutes). Needs OPENSEA_API_KEY.
 //
 // Per chain the value is:
@@ -107,17 +107,17 @@ for (const [id, slugs] of Object.entries(CHAINS)) {
 if (!KEY) console.warn("OPENSEA_API_KEY missing: NFT data skipped");
 
 // ---------- latest sales (shown to connected users) ----------
-// Reads every OpenSea sale of the last hour (newest first) and keeps the latest 50 per chain.
+// Reads OpenSea sales of the last 24h (newest first) and keeps the latest 100 per chain.
 const OS_CHAIN = { ethereum: "ethereum", base: "base", ink: "ink", robinhood: "robinhood", bsc: "bnb", bnb: "bnb" };
-const LATEST_N = 50;
+const LATEST_N = 100;
 const now = Math.floor(Date.now() / 1000);
-const since = now - 3600;
+const since = now - 86400;
 
 async function latestSales() {
   const out = Object.fromEntries(Object.keys(CHAINS).map(id => [id, []]));
   const full = () => Object.values(out).every(l => l.length >= LATEST_N);
   // Newest first, so stopping early still leaves the latest sales. Budget keeps the job short.
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + 150_000;
   let next = null, pages = 0;
   do {
     const d = await os(`/events?event_type=sale&after=${since}&limit=50` + (next ? `&next=${encodeURIComponent(next)}` : ""));
@@ -134,7 +134,7 @@ async function latestSales() {
       });
     }
     next = d.next;
-  } while (next && !full() && ++pages < 150 && Date.now() < deadline);
+  } while (next && !full() && ++pages < 300 && Date.now() < deadline);
   for (const l of Object.values(out)) l.sort((a, b) => b.time - a.time);
   // Flag collections that fill the list (3+ sales); reuse what the top lists already know.
   const known = {};
