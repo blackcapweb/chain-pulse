@@ -248,3 +248,5 @@ body.connected .columns { grid-template-columns: minmax(0, 1fr); }
 .flag-wash { background: #ff4d4d; color: #fff; }
 [data-theme="light"] .flag-new { background: #b45309; color: #fff; }
 [data-theme="light"] .flag-wash { background: #b91c1c; color: #fff; }
+.disclaimer { margin: 10px 0 0; line-height: 1.5; max-width: 900px; }
+.disclaimer strong { color: var(--text); }
