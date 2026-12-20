@@ -39,6 +39,28 @@ async function os(path) {
 
 const TOP_N = 10;
 
+// ---------- warning flags ----------
+// "new": collection created less than 7 days ago.
+// "wash": 24h sales are at least 10x the number of owners (same wallets trading back and forth).
+const NEW_DAYS = 7, WASH_RATIO = 10;
+const meta = await readFile("data/meta.json", "utf8").then(JSON.parse).catch(() => ({})); // slug -> created date (never changes)
+async function createdDate(slug) {
+  if (!(slug in meta)) {
+    const c = await os(`/collections/${encodeURIComponent(slug)}`).catch(() => null);
+    if (!c) return null;
+    meta[slug] = c.created_date || null;
+  }
+  return meta[slug];
+}
+async function flagsFor(slug, st) {
+  const f = [];
+  const created = await createdDate(slug);
+  if (created && Date.now() - Date.parse(created) < NEW_DAYS * 86400e3) f.push("new");
+  const owners = st.total?.num_owners, day = (st.intervals || []).find(i => i.interval === "one_day") || {};
+  if (owners && day.sales >= WASH_RATIO * owners) f.push("wash");
+  return f;
+}
+
 async function collectionStats(c) {
   const st = await os(`/collections/${encodeURIComponent(c.collection)}/stats`);
   const day = (st.intervals || []).find(i => i.interval === "one_day") || {};
@@ -52,6 +74,7 @@ async function collectionStats(c) {
     volumeSymbol: st.total?.volume_symbol || "ETH",
     floorSymbol: st.total?.floor_price_symbol || st.total?.volume_symbol || "",
     sales: day.sales ?? null,
+    flags: await flagsFor(c.collection, st).catch(() => []),
   };
 }
 
@@ -102,6 +125,7 @@ async function latestSales() {
       const list = out[OS_CHAIN[e.chain]], p = e.payment || {};
       if (!list || list.length >= LATEST_N || !p.quantity) continue;
       list.push({
+        slug: e.nft?.collection || null,
         name: e.nft?.name || `${e.nft?.collection ?? "NFT"} #${e.nft?.identifier ?? ""}`,
         image: e.nft?.display_image_url || e.nft?.image_url || null,
         price: round(Number(p.quantity) / 10 ** Number(p.decimals ?? 18)),
@@ -112,6 +136,18 @@ async function latestSales() {
     next = d.next;
   } while (next && !full() && ++pages < 150 && Date.now() < deadline);
   for (const l of Object.values(out)) l.sort((a, b) => b.time - a.time);
+  // Flag collections that fill the list (3+ sales); reuse what the top lists already know.
+  const known = {};
+  for (const l of Object.values(chains)) for (const c of l || []) if (c.slug) known[c.slug] = c.flags || [];
+  for (const l of Object.values(out)) {
+    const count = {};
+    for (const x of l) if (x.slug) count[x.slug] = (count[x.slug] || 0) + 1;
+    for (const [slug, n] of Object.entries(count)) {
+      if (n < 3 || slug in known || Date.now() > deadline + 60_000) continue;
+      known[slug] = await os(`/collections/${encodeURIComponent(slug)}/stats`).then(st => flagsFor(slug, st)).catch(() => []);
+    }
+    for (const x of l) x.flags = known[x.slug] || [];
+  }
   return out;
 }
 
@@ -126,5 +162,6 @@ const salesFile = sales
 
 await mkdir("data", { recursive: true });
 await writeFile("data/nfts.json", JSON.stringify({ updatedAt: new Date().toISOString(), chains }, null, 2));
+await writeFile("data/meta.json", JSON.stringify(meta, null, 2));
 await writeFile("data/sales.json", JSON.stringify(salesFile, null, 2));
 console.log("latest sales:", Object.fromEntries(Object.entries(salesFile.chains).map(([k, v]) => [k, v?.length ?? null])));

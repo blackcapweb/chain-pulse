@@ -354,6 +354,13 @@ const nftChains = () => NFT_CHAINS.map(id => CHAINS.find(c => c.id === id));
 const chainCard = (c, ...kids) => el("div", { class: "card", style: "--c:" + c.color }, ...kids);
 
 // Top 10 collections of the last 24h for one chain (free page, and right column of the paid page)
+// Warning tags (computed by scripts/fetch-nfts.mjs)
+const FLAG = {
+  new: ["New", "Collection created less than 7 days ago. Be careful: copies of known projects are often new."],
+  wash: ["Suspicious volume", "24h sales are 10x or more the number of owners: the same wallets may be trading back and forth."],
+};
+const flagTags = flags => (flags || []).filter(f => FLAG[f]).map(f => el("span", { class: "flag flag-" + f, title: FLAG[f][1] }, FLAG[f][0]));
+
 function nftCard(c, list) {
   if (!Array.isArray(list)) return chainCard(c, chainHead(c), el("div", { class: "empty" }, "NFT data is currently unavailable."));
   if (!list.length) return chainCard(c, chainHead(c), el("div", { class: "empty" }, "No NFT trading in the last 24h."));
@@ -361,7 +368,7 @@ function nftCard(c, list) {
     const vSym = " " + (n.volumeSymbol || n.symbol || ""), fSym = " " + (n.floorSymbol || n.symbol || "");
     return el("div", { class: "nft rank-" + (i + 1) },
       n.image ? img(n.image, "nft-img") : el("div", { class: "nft-img placeholder" }, String(i + 1)),
-      el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
+      el("div", { class: "nft-name" }, (i + 1) + ". " + n.name, ...flagTags(n.flags)),
       el("div", { class: "nft-row" },
         el("span", { class: "k-vol" }, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
         el("span", { class: "k-floor" }, "Floor: " + (n.floor == null ? "—" : n.floor + fSym)),
@@ -377,7 +384,7 @@ function saleCard(c, list) {
   if (!list.length) return chainCard(c, head, el("div", { class: "empty" }, "No sales in the last hour."));
   return chainCard(c, head, el("div", { class: "sale-wrap" }, el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
     x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
-    el("div", { class: "sale-name" }, x.name),
+    el("div", { class: "sale-name" }, x.name, ...flagTags(x.flags)),
     el("div", { class: "sale-row" },
       el("span", { class: "sale-price k-vol" }, x.price == null ? "—" : x.price + " " + x.symbol),
       el("span", { class: "k-sales" }, ago(x.time))))))));

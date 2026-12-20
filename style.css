@@ -241,3 +241,10 @@ body.connected .columns { grid-template-columns: minmax(0, 1fr); }
   .paid-head, .paid-row { grid-template-columns: minmax(0, 1fr); }
   .paid-head > div:last-child { display: none; }
 }
+
+/* warning tags on NFT rows */
+.flag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 2px; cursor: help; white-space: nowrap; }
+.flag-new { background: #ffb020; color: #1a1200; }
+.flag-wash { background: #ff4d4d; color: #fff; }
+[data-theme="light"] .flag-new { background: #b45309; color: #fff; }
+[data-theme="light"] .flag-wash { background: #b91c1c; color: #fff; }
