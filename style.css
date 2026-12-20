@@ -51,3 +51,5 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .columns > section:nth-child(3) { --panel: #221430; --frame: #6b3fa0; } /* NFT: purple */
 .columns > section .card { background: rgba(0, 0, 0, 0.28); border-color: var(--frame); }
 .columns { margin-top: 20px; }
+.columns > section h2 { color: #ff4d4d; }
+.columns > section > .note { color: #ff8a8a; }
