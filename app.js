@@ -483,7 +483,12 @@ async function payAndUnlock() {
       await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: BASE_CHAIN_ID, chainName: "Base",
         nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [BASE_RPC], blockExplorerUrls: ["https://basescan.org"] }] });
     }
-    setStatus(`Confirm ${PAY_LABEL} in your wallet…`);
+    // Never send unless the wallet is really on Base (some wallets ignore or silently skip the switch).
+    const chainNow = await eth.request({ method: "eth_chainId" });
+    if (String(chainNow).toLowerCase() !== BASE_CHAIN_ID) {
+      return setStatus("Please switch your wallet to the Base network, then press Connect again. Nothing was sent.");
+    }
+    setStatus(`Confirm ${PAY_LABEL} on Base in your wallet…`);
     const hash = await eth.request({ method: "eth_sendTransaction",
       params: [{ from, to: PAY_TO, value: "0x" + PAY_WEI.toString(16), chainId: BASE_CHAIN_ID }] });
     setStatus("Confirming on Base…");
