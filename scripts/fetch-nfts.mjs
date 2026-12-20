@@ -2,7 +2,7 @@
 // Runs in GitHub Actions (hourly). Needs OPENSEA_API_KEY.
 //
 // Per chain the value is:
-//   [{ name, volume, floor, symbol, sales }, ...]  top collections by 24h volume ([] = no trading)
+//   [{ name, volume, volumeSymbol, floor, floorSymbol, sales }, ...]  top collections by 24h volume ([] = no trading)
 //   null                                           source unavailable (missing key, unsupported chain, error)
 
 import { writeFile, mkdir } from "node:fs/promises";
@@ -31,7 +31,7 @@ async function os(path) {
   throw new Error("rate limited " + path);
 }
 
-const TOP_N = 5;
+const TOP_N = 10;
 
 async function collectionStats(c) {
   const st = await os(`/collections/${encodeURIComponent(c.collection)}/stats`);
@@ -41,7 +41,8 @@ async function collectionStats(c) {
     name: c.name || c.collection,
     volume: round(day.volume),
     floor: st.total?.floor_price ? round(st.total.floor_price) : null,
-    symbol: st.total?.floor_price_symbol || st.total?.volume_symbol || "",
+    volumeSymbol: st.total?.volume_symbol || "ETH",
+    floorSymbol: st.total?.floor_price_symbol || st.total?.volume_symbol || "",
     sales: day.sales ?? null,
   };
 }

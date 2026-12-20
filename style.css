@@ -17,6 +17,11 @@
   --rank-3: rgba(40, 200, 120, 0.20);
   --rank-4: rgba(200, 90, 255, 0.20);
   --rank-5: rgba(255, 90, 90, 0.18);
+  --rank-6: rgba(0, 200, 220, 0.18);
+  --rank-7: rgba(255, 140, 40, 0.20);
+  --rank-8: rgba(255, 100, 190, 0.18);
+  --rank-9: rgba(160, 220, 60, 0.18);
+  --rank-10: rgba(150, 150, 170, 0.20);
   --btn-bg: #1c2029; --btn-line: #333a48;
 }
 [data-theme="light"] {
@@ -37,6 +42,11 @@
   --rank-3: rgba(30, 180, 110, 0.22);
   --rank-4: rgba(170, 70, 240, 0.20);
   --rank-5: rgba(240, 70, 70, 0.20);
+  --rank-6: rgba(0, 180, 210, 0.20);
+  --rank-7: rgba(255, 130, 20, 0.22);
+  --rank-8: rgba(240, 80, 170, 0.18);
+  --rank-9: rgba(130, 200, 30, 0.22);
+  --rank-10: rgba(120, 120, 140, 0.18);
   --btn-bg: #ffffff; --btn-line: #c9d0dd;
 }
 
@@ -65,15 +75,14 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .theme-switch button[aria-pressed="true"] { background: var(--heading); color: #fff; }
 
 /* ---------- three framed columns ---------- */
-.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; margin-top: 20px; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: stretch; margin-top: 20px; }
 @media (max-width: 860px) { .columns { grid-template-columns: 1fr; } }
 .columns > section {
   display: flex; flex-direction: column;
   border: 1px solid var(--frame); border-radius: 16px; padding: 4px 16px 16px; background: var(--panel);
 }
 .columns > section:nth-child(1) { --panel: var(--panel-1); --frame: var(--frame-1); }
-.columns > section:nth-child(2) { --panel: var(--panel-2); --frame: var(--frame-2); }
-.columns > section:nth-child(3) { --panel: var(--panel-3); --frame: var(--frame-3); }
+.columns > section:nth-child(2) { --panel: var(--panel-3); --frame: var(--frame-3); }
 .columns > section h2 { font-size: 17px; margin: 16px 0 2px; color: var(--heading); }
 .columns > section > .note { color: var(--heading-note); }
 
@@ -104,6 +113,15 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .nft.rank-3 { background: var(--rank-3); }
 .nft.rank-4 { background: var(--rank-4); }
 .nft.rank-5 { background: var(--rank-5); }
+.nft.rank-6 { background: var(--rank-6); }
+.nft.rank-7 { background: var(--rank-7); }
+.nft.rank-8 { background: var(--rank-8); }
+.nft.rank-9 { background: var(--rank-9); }
+.nft.rank-10 { background: var(--rank-10); }
+
+/* NFT list: 1-5 in the left column, 6-10 in the right */
+.nft-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: 10px; }
+@media (max-width: 860px) { .nft-list { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
 .nft-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nft-row { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .nft-row span { white-space: nowrap; }

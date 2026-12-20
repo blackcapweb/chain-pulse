@@ -211,18 +211,15 @@ const stat = (label, value, hint) => el("div", { class: "stat" },
   ...(hint ? [el("div", { class: "dim" }, hint)] : []));
 
 function renderChains() {
-  document.getElementById("gas").replaceChildren(...CHAINS.map(c => {
+  document.getElementById("chains").replaceChildren(...CHAINS.map(c => {
     const s = state[c.id];
-    const value = s.gasErr ? el("span", { class: "err" }, "unavailable") : (s.gas ?? "…");
+    const gas = s.gasErr ? el("span", { class: "err" }, "unavailable") : (s.gas ?? "…");
     return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
-      stat("Gas", value),
-      stat("Simple transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)));
-  }));
-  document.getElementById("activity").replaceChildren(...CHAINS.map(c => {
-    const s = state[c.id];
-    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c),
+      stat("Gas", gas),
+      stat("Simple transfer", s.transferUsd == null ? "—" : fmtUsd(s.transferUsd)),
       stat("DEX volume", s.dex == null ? "—" : fmtUsd(s.dex), "last 24h"),
-      stat("Transactions", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday), s.txIs24h ? "last 24h" : s.txEstimated ? "today (UTC), estimate" : "today (UTC)"));
+      stat("Transactions", (s.txEstimated ? "≈ " : "") + fmtInt(s.txToday),
+        s.txIs24h ? "last 24h" : s.txEstimated ? "today (UTC), estimate" : "today (UTC)"));
   }));
 }
 
@@ -239,15 +236,15 @@ async function loadNfts() {
     const list = data.chains?.[c.id];
     if (!Array.isArray(list)) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "NFT data is currently unavailable."));
     if (!list.length) return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "empty" }, "No NFT trading in the last 24h."));
-    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), ...list.map((n, i) => {
-      const sym = " " + (n.symbol || "");
+    return el("div", { class: "card", style: "--c:" + c.color }, chainHead(c), el("div", { class: "nft-list" }, ...list.map((n, i) => {
+      const vSym = " " + (n.volumeSymbol || n.symbol || ""), fSym = " " + (n.floorSymbol || n.symbol || "");
       return el("div", { class: "nft rank-" + (i + 1) },
         el("div", { class: "nft-name" }, (i + 1) + ". " + n.name),
         el("div", { class: "nft-row" },
-          el("span", {}, "Volume: " + (n.volume == null ? "—" : n.volume + sym)),
-          el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + sym)),
+          el("span", {}, "Volume: " + (n.volume == null ? "—" : n.volume + vSym)),
+          el("span", {}, "Floor: " + (n.floor == null ? "—" : n.floor + fSym)),
           el("span", {}, "Sales: " + fmtInt(n.sales))));
-    }));
+    })));
   });
   const when = data.updatedAt ? utcTime(new Date(data.updatedAt)) : "";
   box.replaceChildren(el("p", { class: "note" }, when), ...cards);
