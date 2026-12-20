@@ -54,3 +54,12 @@ footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
 .columns > section h2 { color: #ff4d4d; }
 .columns > section > .note { color: #ff8a8a; }
 .columns { align-items: stretch; }
+/* Cards grow to fill their panel: no empty space at the bottom */
+.columns > section { display: flex; flex-direction: column; }
+.columns > section > .stack { flex: 1; }
+.stack > .card { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+.stack > .card > .chain { margin-bottom: 8px; }
+.stack > .card > .stat { width: auto; }
+.stack > .card:has(> .stat) { display: grid; grid-template-columns: 1fr 1fr; align-content: center; column-gap: 8px; }
+.stack > .card:has(> .stat) > .chain { grid-column: 1 / -1; }
+.stack > p { flex: none; }
