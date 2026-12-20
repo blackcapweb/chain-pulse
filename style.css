@@ -42,3 +42,12 @@ h2 { font-size: 17px; margin: 28px 0 2px; }
 .nft-row { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 footer { color: var(--muted); font-size: 12px; padding: 40px 20px; }
+
+/* Each column is its own framed panel with its own background */
+.columns > section { border: 1px solid var(--frame); border-radius: 16px; padding: 4px 16px 16px; background: var(--panel); }
+.columns > section h2 { margin-top: 16px; }
+.columns > section:nth-child(1) { --panel: #101a2e; --frame: #2a4a85; } /* gas: blue */
+.columns > section:nth-child(2) { --panel: #0f2420; --frame: #22735f; } /* activity: green */
+.columns > section:nth-child(3) { --panel: #221430; --frame: #6b3fa0; } /* NFT: purple */
+.columns > section .card { background: rgba(0, 0, 0, 0.28); border-color: var(--frame); }
+.columns { margin-top: 20px; }
