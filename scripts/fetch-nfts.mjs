@@ -31,7 +31,7 @@ async function os(path) {
   throw new Error("rate limited " + path);
 }
 
-const TOP_N = 3;
+const TOP_N = 5;
 
 async function collectionStats(c) {
   const st = await os(`/collections/${encodeURIComponent(c.collection)}/stats`);
