@@ -38,7 +38,8 @@ async function getJSON(url, timeoutMs = 15_000) {
   }
 }
 
-const fmtInt = n => (n == null || isNaN(n) ? "—" : Math.round(n).toLocaleString("tr-TR"));
+const utcTime = d => d.toISOString().slice(11, 19) + " UTC";
+const fmtInt =n => (n == null || isNaN(n) ? "—" : Math.round(n).toLocaleString("tr-TR"));
 function fmtUsd(n) {
   if (n == null || isNaN(n)) return "—";
   if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + " Mr";
@@ -185,20 +186,21 @@ async function refreshGas() {
     (c.id === "bitcoin" ? loadBitcoinGas() : c.solana ? loadSolanaGas(c) : loadEvmGas(c)).catch(e => (state[c.id].gasErr = e.message))
   ));
   renderChains();
-  document.getElementById("updated").textContent =
-    "Son güncelleme: " + new Date().toLocaleTimeString("tr-TR");
+  document.getElementById("gas-time").textContent = utcTime(new Date());
 }
 
 async function refreshSlow() {
+  const show = p => p.then(renderChains); // draw each value as soon as it arrives
   await Promise.all([
-    loadBitcoinTx().catch(() => {}),
-    ...CHAINS.filter(c => c.explorer).map(c => loadEvmStats(c).catch(() => {})),
-    ...CHAINS.filter(c => c.solana).map(c => loadSolanaTx(c).catch(() => {})),
-    ...CHAINS.filter(c => c.estimateTx).map(c => estimateTxToday(c).catch(() => {})),
-    ...[...new Set(CHAINS.filter(c => c.coin && !c.explorer).map(c => c.coin))].map(coin => loadCoinPrice(coin).catch(() => {})),
-    ...CHAINS.map(c => loadDex(c).catch(() => (state[c.id].dex = null))),
+    show(loadBitcoinTx().catch(() => {})),
+    ...CHAINS.filter(c => c.explorer).map(c => show(loadEvmStats(c).catch(() => {}))),
+    ...CHAINS.filter(c => c.solana).map(c => show(loadSolanaTx(c).catch(() => {}))),
+    ...CHAINS.filter(c => c.estimateTx).map(c => show(estimateTxToday(c).catch(() => new Promise(r => setTimeout(r, 4000)).then(() => estimateTxToday(c))).catch(() => {}))),
+    ...[...new Set(CHAINS.filter(c => c.coin && !c.explorer).map(c => c.coin))].map(coin => show(loadCoinPrice(coin).catch(() => {}))),
+    ...CHAINS.map(c => show(loadDex(c).catch(() => (state[c.id].dex = null)))),
   ]);
   renderChains();
+  document.getElementById("activity-time").textContent = utcTime(new Date());
 }
 
 // ---------- render ----------
@@ -247,7 +249,7 @@ async function loadNfts() {
           el("span", {}, "Satış: " + fmtInt(n.sales))));
     }));
   });
-  const when = data.updatedAt ? "Güncelleme: " + new Date(data.updatedAt).toLocaleTimeString("tr-TR") : "";
+  const when = data.updatedAt ? utcTime(new Date(data.updatedAt)) : "";
   box.replaceChildren(el("p", { class: "note" }, when), ...cards);
 }
 
