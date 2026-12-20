@@ -20,3 +20,19 @@ No wallet connection, no signatures, no outbound links.
 2. Enable GitHub Pages (deploy from branch `main`, root folder).
 
 Local preview: `npx http-server . -p 8137`
+
+## Chrome extension
+
+The same dashboard ships as a Chrome extension (Manifest V3, no permissions).
+Clicking the toolbar icon opens the dashboard in a tab.
+
+```sh
+node scripts/build-extension.mjs   # -> dist/extension and dist/chain-pulse-extension.zip
+```
+
+Load it: `chrome://extensions` → Developer mode → **Load unpacked** → `dist/extension`.
+Upload `dist/chain-pulse-extension.zip` to the Chrome Web Store to publish.
+
+Inside the extension, NFT data is read from the website (`SITE` in `app.js`), falling back to
+the copy packed at build time. Wallets are not available in extension pages, so the Connect
+button opens the website.

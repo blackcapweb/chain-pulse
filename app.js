@@ -24,6 +24,18 @@ const BTC_TX_VBYTES = 140; // typical 1-in 2-out segwit transaction
 
 const state = {}; // per-chain values
 
+// ---------- website vs. Chrome extension ----------
+// The extension shows the same page. NFT data comes from the website (updated every 15 min),
+// falling back to the copy packed into the extension. Wallets are not available inside
+// extension pages, so Connect opens the website instead.
+const SITE = "https://blackcapweb.github.io/chain-pulse/";
+const IS_EXT = location.protocol === "chrome-extension:";
+async function getData(file) {
+  const fresh = "?t=" + Date.now();
+  if (IS_EXT) { try { return await getJSON(SITE + file + fresh); } catch {} }
+  return getJSON(file + fresh);
+}
+
 // ---------- gas history, last 24 hours (read from the chains themselves) ----------
 const gasHist = {};      // id -> [{ t, v, l }]
 const HIST_SAMPLES = 48; // one point every ~30 minutes
@@ -338,7 +350,7 @@ async function loadNfts() {
   const box = document.getElementById("nfts");
   let data;
   try {
-    data = await getJSON("data/nfts.json?t=" + Date.now());
+    data = await getData("data/nfts.json");
   } catch {
     box.replaceChildren(el("div", { class: "card empty" }, "NFT data is not ready yet."));
     return;
@@ -435,7 +447,7 @@ async function loadSales() {
   btn.hidden = !!until;
   if (!until) return;
   let data;
-  try { data = await getJSON("data/sales.json?t=" + Date.now()); }
+  try { data = await getData("data/sales.json"); }
   catch { return box.replaceChildren(el("div", { class: "card empty" }, "Sales data is not ready yet.")); }
   const cutoff = Date.now() / 1000 - 3600;
   const cards = NFT_CHAINS.map(id => CHAINS.find(c => c.id === id)).map(c => {
@@ -472,7 +484,8 @@ loadSales();
 setInterval(loadSales, SLOW_REFRESH_MS);
 {
   const btn = document.getElementById("connect");
-  if (PAY_TO) btn.addEventListener("click", payAndUnlock);
+  if (IS_EXT) btn.addEventListener("click", () => window.open(SITE, "_blank", "noopener"));
+  else if (PAY_TO) btn.addEventListener("click", payAndUnlock);
   else { btn.disabled = true; btn.title = "Payments not set up yet"; }
 }
 
