@@ -67,6 +67,7 @@ async function collectionStats(c) {
   if (!day.volume) return null;
   return {
     slug: c.collection,
+    contracts: (c.contracts || []).map(x => x.address?.toLowerCase()).filter(Boolean),
     name: c.name || c.collection,
     image: c.image_url || null,
     volume: round(day.volume),
@@ -126,6 +127,7 @@ async function latestSales() {
       if (!list || list.length >= LATEST_N || !p.quantity) continue;
       list.push({
         slug: e.nft?.collection || null,
+        contract: e.nft?.contract?.toLowerCase() || null,
         name: e.nft?.name || `${e.nft?.collection ?? "NFT"} #${e.nft?.identifier ?? ""}`,
         image: e.nft?.display_image_url || e.nft?.image_url || null,
         price: round(Number(p.quantity) / 10 ** Number(p.decimals ?? 18)),

@@ -377,17 +377,131 @@ function nftCard(c, list) {
 }
 
 // Latest sales for one chain (left column of the paid page)
+const saleRow = x => el("div", { class: "sale" },
+  x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, (x.name || "?").trim().charAt(0) || "?"),
+  el("div", { class: "sale-name" }, x.name, ...flagTags(x.flags)),
+  el("div", { class: "sale-row" },
+    el("span", { class: "sale-price k-vol" }, x.price == null ? "—" : x.price + " " + x.symbol),
+    el("span", { class: "k-sales" }, ago(x.time))));
+
 function saleCard(c, list) {
   const head = el("div", { class: "sales-head" }, chainHead(c),
-    el("span", { class: "sales-count" }, Array.isArray(list) ? list.length + " latest sales" : ""));
+    el("span", { class: "sales-count", "data-count": c.id }, saleCount(c.id, list)));
   if (!Array.isArray(list)) return chainCard(c, head, el("div", { class: "empty" }, "Sales data is currently unavailable."));
   if (!list.length) return chainCard(c, head, el("div", { class: "empty" }, "No sales in the last 24h."));
-  return chainCard(c, head, el("div", { class: "sale-wrap" }, el("div", { class: "sale-list" }, ...list.map(x => el("div", { class: "sale" },
-    x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, "?"),
-    el("div", { class: "sale-name" }, x.name, ...flagTags(x.flags)),
-    el("div", { class: "sale-row" },
-      el("span", { class: "sale-price k-vol" }, x.price == null ? "—" : x.price + " " + x.symbol),
-      el("span", { class: "k-sales" }, ago(x.time))))))));
+  return chainCard(c, head, el("div", { class: "sale-wrap" }, el("div", { class: "sale-list", "data-sales": c.id }, ...list.map(saleRow))));
+}
+
+// ---------- live sales (while the paid page is open) ----------
+// Between two OpenSea updates, new sales are read from the chains themselves: public nodes,
+// no key, read-only. OpenSea's marketplace contract (Seaport) logs one event per filled order.
+// Names and pictures of brand-new sales are completed by the next OpenSea update.
+const SEAPORT = ["0x0000000000000068f116a894984e2db1123eb395", "0x00000000000000adc04c56bf30ac9d3c0aaf14dc"]; // 1.6, 1.5
+const ORDER_FULFILLED = "0x9d9af8e38d66c62e2c12f0225249fd9d721c54b83f48d9352c97c6cacdcb6f31";
+const COIN0 = "0x" + "0".repeat(40);
+// Only well-known currencies: a fake token calling itself "ETH" must not show up as a price.
+const LIVE = {
+  ethereum: { rpc: "https://ethereum-rpc.publicnode.com", step: 100, coins: { [COIN0]: ["ETH", 18], "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": ["WETH", 18], "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": ["USDC", 6] } },
+  base: { rpc: "https://base-rpc.publicnode.com", step: 3000, coins: { [COIN0]: ["ETH", 18], "0x4200000000000000000000000000000000000006": ["WETH", 18], "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": ["USDC", 6] } },
+  ink: { rpc: "https://rpc-gel.inkonchain.com", step: 900, coins: { [COIN0]: ["ETH", 18], "0x4200000000000000000000000000000000000006": ["WETH", 18] } },
+  robinhood: { rpc: "https://rpc.mainnet.chain.robinhood.com", step: 5000, coins: { [COIN0]: ["ETH", 18], "0x0bd7d308f8e1639fab988df18a8011f41eacad73": ["WETH", 18], "0x5fc5360d0400a0fd4f2af552add042d716f1d168": ["USDG", 6] } },
+  bnb: { rpc: "https://bsc-rpc.publicnode.com", step: 1500, coins: { [COIN0]: ["BNB", 18], "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c": ["WBNB", 18] } },
+};
+const LIVE_MS = 15_000, LIVE_MAX_GAP = 30 * 60, SALES_N = 100;
+const topLists = {};   // chain -> list from data/nfts.json (names, logos and tags of known collections)
+const baseSales = {};  // chain -> list from data/sales.json
+const live = {};       // chain -> { items: Map, last, blockTime, ok }
+const nftNames = {};   // chain:contract -> collection name read from the contract
+const hex = n => "0x" + Math.max(0, Math.floor(n)).toString(16);
+
+// One OrderFulfilled log -> the NFTs sold and what was paid for them.
+function decodeSale(log, coins) {
+  const w = log.data.slice(2).match(/.{64}/g), num = i => BigInt("0x" + w[i]);
+  const items = (at, size) => {
+    const start = Number(num(at)) / 32, n = Number(num(start));
+    return Array.from({ length: n }, (_, k) => { const i = start + 1 + k * size; return { type: Number(num(i)), token: "0x" + w[i + 1].slice(24).toLowerCase(), id: num(i + 2), amount: num(i + 3) }; });
+  };
+  const offer = items(2, 4), paid = items(3, 5), isNft = x => x.type === 2 || x.type === 3;
+  const listed = offer.some(isNft); // seller's listing, otherwise a buyer's accepted offer
+  const nfts = (listed ? offer : paid).filter(isNft), money = (listed ? paid : offer).filter(x => x.type < 2);
+  const coin = money.length && money.every(m => m.token === money[0].token) ? coins[money[0].token] : null;
+  if (!coin) return [];
+  const total = Number(money.reduce((s, m) => s + m.amount, 0n)) / 10 ** coin[1];
+  return nfts.map(n => ({ key: log.transactionHash + n.token + n.id, contract: n.token, id: n.id.toString(), price: Number((total / nfts.length).toPrecision(4)), symbol: coin[0] }));
+}
+
+const decodeText = r => { // ABI string -> plain text
+  try {
+    const len = parseInt(r.slice(66, 130), 16), b = r.slice(130, 130 + len * 2).match(/../g).map(h => parseInt(h, 16));
+    return new TextDecoder().decode(new Uint8Array(b)).replace(/[\p{C}]/gu, "").trim().slice(0, 40);
+  } catch { return ""; }
+};
+
+async function pollLive(id) {
+  const cfg = LIVE[id], base = baseSales[id];
+  if (!cfg || !Array.isArray(base)) return;
+  const st = (live[id] ||= { items: new Map(), last: 0, blockTime: 0, ok: 0 });
+  const [head] = await rpc(cfg.rpc, [["eth_getBlockByNumber", ["latest", false]]]);
+  if (!head) throw new Error("no block");
+  const top = parseInt(head.number, 16), topTime = parseInt(head.timestamp, 16);
+  if (!st.blockTime) {
+    const [old] = await rpc(cfg.rpc, [["eth_getBlockByNumber", [hex(top - 1000), false]]]);
+    if (!old) throw new Error("no block");
+    st.blockTime = (topTime - parseInt(old.timestamp, 16)) / 1000;
+  }
+  // First time: from the newest known sale on. Later: from the last block seen, with a small overlap.
+  const gap = Math.min(LIVE_MAX_GAP, topTime - (base[0]?.time ?? 0));
+  const oldest = top - Math.ceil(LIVE_MAX_GAP / st.blockTime);
+  const from = Math.max(oldest, st.last ? st.last - Math.ceil(15 / st.blockTime) : top - Math.ceil(gap / st.blockTime));
+  for (let a = from; a <= top; a += cfg.step) {
+    const [logs] = await rpc(cfg.rpc, [["eth_getLogs", [{ address: SEAPORT, topics: [ORDER_FULFILLED], fromBlock: hex(a), toBlock: hex(Math.min(top, a + cfg.step - 1)) }]]]);
+    if (!Array.isArray(logs)) throw new Error("no logs");
+    for (const log of logs) {
+      let sold = [];
+      try { sold = decodeSale(log, cfg.coins); } catch {}
+      const time = Math.round(topTime - (top - parseInt(log.blockNumber, 16)) * st.blockTime);
+      // An accepted offer logs both sides; the buyer's side has the full price.
+      for (const x of sold) if (x.price > 0 && !(st.items.get(x.key)?.price >= x.price)) st.items.set(x.key, { ...x, time });
+    }
+  }
+  st.last = top;
+  const missing = [...new Set([...st.items.values()].map(x => x.contract))].filter(k => !(id + ":" + k in nftNames)).slice(0, 40);
+  if (missing.length) {
+    const r = await rpc(cfg.rpc, missing.map(k => ["eth_call", [{ to: k, data: "0x06fdde03" }, "latest"]])).catch(() => null);
+    if (r) missing.forEach((k, i) => (nftNames[id + ":" + k] = r[i] ? decodeText(r[i]) : ""));
+  }
+  st.ok = Date.now();
+}
+
+// OpenSea's list plus everything newer that was read live.
+function salesFor(id) {
+  const base = baseSales[id], st = live[id];
+  if (!Array.isArray(base) || !st) return base ?? null;
+  const newest = base[0]?.time ?? 0;
+  for (const [k, x] of st.items) if (x.time <= newest) st.items.delete(k); // now covered by OpenSea
+  const fresh = [...st.items.values()].sort((a, b) => b.time - a.time).slice(0, SALES_N).map(x => {
+    const sold = base.find(o => o.contract === x.contract), top = topLists[id]?.find(o => o.contracts?.includes(x.contract));
+    const shortId = x.id.length > 8 ? x.id.slice(0, 6) + "…" : x.id;
+    return { ...x, name: (top?.name || nftNames[id + ":" + x.contract] || "NFT") + " #" + shortId, image: top?.image || null, flags: top?.flags || sold?.flags };
+  });
+  return [...fresh, ...base].slice(0, SALES_N);
+}
+const saleCount = (id, list) => (live[id] && Date.now() - live[id].ok < 60_000 ? "● Live · " : "") + (Array.isArray(list) ? list.length + " latest sales" : "");
+
+let liveBusy = false;
+async function refreshLive() {
+  if (liveBusy || document.hidden || !isConnected()) return;
+  liveBusy = true;
+  await Promise.all(Object.keys(LIVE).map(async id => {
+    try { await pollLive(id); } catch {} // chain not reachable: keep showing OpenSea's list
+    const list = salesFor(id), box = document.querySelector(`[data-sales="${id}"]`), count = document.querySelector(`[data-count="${id}"]`);
+    if (count) count.textContent = saleCount(id, list);
+    if (!box || !list?.length) return;
+    const at = box.scrollTop;
+    box.replaceChildren(...list.map(saleRow));
+    box.scrollTop = at;
+  }));
+  liveBusy = false;
 }
 
 async function loadNfts() {
@@ -408,13 +522,16 @@ async function loadNfts() {
   if (!data) return box.replaceChildren(el("div", { class: "card empty" }, "NFT data is not ready yet."));
   const when = d => (d?.updatedAt ? utcTime(new Date(d.updatedAt)) : "—");
   if (!on) return free.replaceChildren(el("p", { class: "note" }, when(data)), ...nftChains().map(c => nftCard(c, data.chains?.[c.id])));
+  if (sales) Object.assign(baseSales, sales.chains);
+  Object.assign(topLists, data.chains);
   // paid: one row per chain, latest sales on the left, top 24h on the right
   paid.replaceChildren(
     el("div", { class: "paid-head" },
-      el("div", {}, el("h3", {}, "Latest sales"), el("p", { class: "note" }, "Updated " + when(sales))),
+      el("div", {}, el("h3", {}, "Latest sales"), el("p", { class: "note" }, "OpenSea data " + when(sales) + " · chains marked Live add new sales every 15s")),
       el("div", {}, el("h3", {}, "Top of the last 24h"), el("p", { class: "note" }, "Updated " + when(data)))),
     ...nftChains().map(c => el("div", { class: "paid-row" },
-      saleCard(c, sales?.chains?.[c.id] ?? null), nftCard(c, data.chains?.[c.id]))));
+      saleCard(c, salesFor(c.id)), nftCard(c, data.chains?.[c.id]))));
+  refreshLive();
 }
 
 // ---------- connect: 1-hour table, unlocked for 24h by a small support payment on Base ----------
@@ -548,6 +665,7 @@ loadNfts();
 setInterval(refreshGas, GAS_REFRESH_MS);
 setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
+setInterval(refreshLive, LIVE_MS);
 {
   const btn = document.getElementById("connect");
   document.getElementById("refresh").addEventListener("click", onRefreshClick);
