@@ -251,3 +251,8 @@ body.connected .columns { grid-template-columns: minmax(0, 1fr); }
 .disclaimer { margin: 10px 0 0; line-height: 1.5; max-width: 900px; }
 .disclaimer strong { color: var(--text); }
 .views { display: block; height: 20px; margin-top: 12px; }
+
+/* connect button: "Latest Sales" large, price small below */
+.connect-btn.big { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 20px; border-radius: 14px; }
+.connect-main { font-size: 17px; font-weight: 800; line-height: 1.2; }
+.connect-sub { font-size: 12px; font-weight: 600; line-height: 1.3; }

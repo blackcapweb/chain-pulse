@@ -644,8 +644,11 @@ function updateConnect() {
   const btn = document.getElementById("connect");
   if (IS_EXT) return;
   document.getElementById("refresh").hidden = !isConnected();
-  btn.textContent = isConnected() ? "Disconnect"
-    : unlockedUntil() ? "Connect · latest sales" : `Connect · latest sales · ${PAY_LABEL}/day`;
+  const on = isConnected();
+  btn.classList.toggle("big", !on);
+  if (on) btn.textContent = "Disconnect";
+  else btn.replaceChildren(el("span", { class: "connect-main" }, "Latest Sales"),
+    el("span", { class: "connect-sub" }, unlockedUntil() ? "Connect" : `Connect · ${PAY_LABEL}/day`));
 }
 function onConnectClick() {
   if (isConnected()) localStorage.setItem(VIEW_KEY, "1");              // disconnect
