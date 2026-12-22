@@ -409,6 +409,7 @@ const LIVE = {
 };
 const LIVE_MS = 15_000, LIVE_MAX_GAP = 30 * 60, SALES_N = 100;
 const topLists = {};   // chain -> list from data/nfts.json (names, logos and tags of known collections)
+let logos = {};        // "chain:contract" -> { name, image }, from data/logos.json
 const baseSales = {};  // chain -> list from data/sales.json
 const live = {};       // chain -> { items: Map, last, blockTime, ok }
 const nftNames = {};   // chain:contract -> collection name read from the contract
@@ -481,8 +482,9 @@ function salesFor(id) {
   for (const [k, x] of st.items) if (x.time <= newest) st.items.delete(k); // now covered by OpenSea
   const fresh = [...st.items.values()].sort((a, b) => b.time - a.time).slice(0, SALES_N).map(x => {
     const sold = base.find(o => o.contract === x.contract), top = topLists[id]?.find(o => o.contracts?.includes(x.contract));
+    const logo = logos[id + ":" + x.contract];
     const shortId = x.id.length > 8 ? x.id.slice(0, 6) + "…" : x.id;
-    return { ...x, name: (top?.name || nftNames[id + ":" + x.contract] || "NFT") + " #" + shortId, image: top?.image || null, flags: top?.flags || sold?.flags };
+    return { ...x, name: (logo?.name || nftNames[id + ":" + x.contract] || "NFT") + " #" + shortId, image: logo?.image || null, flags: top?.flags || sold?.flags };
   });
   return [...fresh, ...base].slice(0, SALES_N);
 }
@@ -515,15 +517,17 @@ async function loadNfts() {
   const free = document.getElementById("nfts"), paid = document.getElementById("paid");
   free.hidden = on; paid.hidden = !on;
   const box = on ? paid : free;
-  const [data, sales] = await Promise.all([
+  const [data, sales, logoData] = await Promise.all([
     getData("data/nfts.json").catch(() => null),
     on ? getData("data/sales.json").catch(() => null) : null,
+    on ? getData("data/logos.json").catch(() => null) : null,
   ]);
   if (!data) return box.replaceChildren(el("div", { class: "card empty" }, "NFT data is not ready yet."));
   const when = d => (d?.updatedAt ? utcTime(new Date(d.updatedAt)) : "—");
   if (!on) return free.replaceChildren(el("p", { class: "note" }, when(data)), ...nftChains().map(c => nftCard(c, data.chains?.[c.id])));
   if (sales) Object.assign(baseSales, sales.chains);
   Object.assign(topLists, data.chains);
+  if (logoData) logos = logoData;
   // paid: one row per chain, latest sales on the left, top 24h on the right
   paid.replaceChildren(
     el("div", { class: "paid-head" },

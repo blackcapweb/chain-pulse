@@ -162,7 +162,24 @@ const salesFile = sales
   ? { updatedAt: new Date(now * 1000).toISOString(), chains: sales }
   : await readFile("data/sales.json", "utf8").then(JSON.parse).catch(() => ({ updatedAt: null, chains: {} }));
 
+// ---------- collection logos for the live list (contract -> name + logo) ----------
+// Learned a few per run and kept, so live sales can show a picture right away.
+const LOGOS_PER_RUN = 60, LOGOS_MAX = 2000;
+let logos = await readFile("data/logos.json", "utf8").then(JSON.parse).catch(() => ({}));
+for (const [id, l] of Object.entries(chains)) for (const c of l || []) for (const k of c.contracts || []) logos[`${id}:${k}`] = { name: c.name, image: c.image };
+if (KEY && sales) {
+  const todo = new Map(), until = Date.now() + 60_000;
+  for (const [id, l] of Object.entries(sales)) for (const x of l) if (x.slug && x.contract && !(`${id}:${x.contract}` in logos)) todo.set(`${id}:${x.contract}`, x.slug);
+  for (const [key, slug] of [...todo].slice(0, LOGOS_PER_RUN)) {
+    if (Date.now() > until) break;
+    const c = await os(`/collections/${encodeURIComponent(slug)}`).catch(() => null);
+    if (c) logos[key] = { name: c.name || null, image: c.image_url || null };
+  }
+}
+logos = Object.fromEntries(Object.entries(logos).slice(-LOGOS_MAX));
+
 await mkdir("data", { recursive: true });
+await writeFile("data/logos.json", JSON.stringify(logos));
 await writeFile("data/nfts.json", JSON.stringify({ updatedAt: new Date().toISOString(), chains }, null, 2));
 await writeFile("data/meta.json", JSON.stringify(meta, null, 2));
 await writeFile("data/sales.json", JSON.stringify(salesFile, null, 2));
