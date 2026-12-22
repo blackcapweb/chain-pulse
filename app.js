@@ -488,7 +488,11 @@ function salesFor(id) {
   });
   return [...fresh, ...base].slice(0, SALES_N);
 }
-const saleCount = (id, list) => (live[id] && Date.now() - live[id].ok < 60_000 ? "● Live · " : "") + (Array.isArray(list) ? list.length + " latest sales" : "");
+const saleCount = (id, list) => {
+  if (!Array.isArray(list)) return "";
+  const isLive = live[id] && Date.now() - live[id].ok < 60_000;
+  return isLive && list.length ? "● Live · last sale " + ago(list[0].time) : list.length + " latest sales";
+};
 
 let liveBusy = false;
 async function refreshLive() {
