@@ -34,5 +34,5 @@ Load it: `chrome://extensions` → Developer mode → **Load unpacked** → `dis
 Upload `dist/chain-pulse-extension.zip` to the Chrome Web Store to publish.
 
 Inside the extension, NFT data is read from the website (`SITE` in `app.js`), falling back to
-the copy packed at build time. Wallets are not available in extension pages, so the Connect
-button opens the website.
+the copy packed at build time.
+

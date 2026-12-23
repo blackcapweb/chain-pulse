@@ -26,8 +26,7 @@ const state = {}; // per-chain values
 
 // ---------- website vs. Chrome extension ----------
 // The extension shows the same page. NFT data comes from the website (updated every 15 min),
-// falling back to the copy packed into the extension. Wallets are not available inside
-// extension pages, so Connect opens the website instead.
+// falling back to the copy packed into the extension.
 const SITE = "https://blackcapweb.github.io/chain-pulse/";
 const IS_EXT = location.protocol === "chrome-extension:";
 async function getData(file) {
@@ -347,13 +346,13 @@ function renderChains() {
   }));
 }
 
-// Connected = paid within 24h and not disconnected.
-const VIEW_KEY = "disconnected";
-const isConnected = () => !!unlockedUntil() && localStorage.getItem(VIEW_KEY) !== "1";
+// Which page is open: the start page or Latest Sales (free, no wallet needed).
+const VIEW_KEY = "view";
+const salesOpen = () => localStorage.getItem(VIEW_KEY) === "sales";
 const nftChains = () => NFT_CHAINS.map(id => CHAINS.find(c => c.id === id));
 const chainCard = (c, ...kids) => el("div", { class: "card", style: "--c:" + c.color }, ...kids);
 
-// Top 10 collections of the last 24h for one chain (free page, and right column of the paid page)
+// Top 10 collections of the last 24h for one chain (free page, and right column of the sales page)
 // Warning tags (computed by scripts/fetch-nfts.mjs)
 const FLAG = {
   new: ["New", "Collection created less than 7 days ago. Be careful: copies of known projects are often new."],
@@ -376,7 +375,7 @@ function nftCard(c, list) {
   })));
 }
 
-// Latest sales for one chain (left column of the paid page)
+// Latest sales for one chain (left column of the sales page)
 const saleRow = x => el("div", { class: "sale" },
   x.image ? img(x.image, "nft-img") : el("div", { class: "nft-img placeholder" }, (x.name || "?").trim().charAt(0) || "?"),
   el("div", { class: "sale-name" }, x.name, ...flagTags(x.flags)),
@@ -392,7 +391,7 @@ function saleCard(c, list) {
   return chainCard(c, head, el("div", { class: "sale-wrap" }, el("div", { class: "sale-list", "data-sales": c.id }, ...list.map(saleRow))));
 }
 
-// ---------- live sales (while the paid page is open) ----------
+// ---------- live sales (while the sales page is open) ----------
 // Between two OpenSea updates, new sales are read from the chains themselves: public nodes,
 // no key, read-only. OpenSea's marketplace contract (Seaport) logs one event per filled order.
 // Names and pictures of brand-new sales are completed by the next OpenSea update.
@@ -496,7 +495,7 @@ const saleCount = (id, list) => {
 
 let liveBusy = false;
 async function refreshLive() {
-  if (liveBusy || document.hidden || !isConnected()) return;
+  if (liveBusy || document.hidden || !salesOpen()) return;
   liveBusy = true;
   await Promise.all(Object.keys(LIVE).map(async id => {
     try { await pollLive(id); } catch {} // chain not reachable: keep showing OpenSea's list
@@ -511,9 +510,9 @@ async function refreshLive() {
 }
 
 async function loadNfts() {
-  const on = isConnected();
-  updateConnect();
-  document.body.classList.toggle("connected", on); // paid page: no network/gas column
+  const on = salesOpen();
+  updateViewButton();
+  document.body.classList.toggle("sales-view", on); // sales page: no network/gas column
   document.getElementById("nft-title").textContent = on ? "NFT market" : "Top NFTs of the last 24h";
   document.getElementById("nft-note").textContent = on
     ? "Left: the 100 latest sales. Right: the 10 top collections of the last 24h."
@@ -532,7 +531,7 @@ async function loadNfts() {
   if (sales) Object.assign(baseSales, sales.chains);
   Object.assign(topLists, data.chains);
   if (logoData) logos = logoData;
-  // paid: one row per chain, latest sales on the left, top 24h on the right
+  // sales page: one row per chain, latest sales on the left, top 24h on the right
   paid.replaceChildren(
     el("div", { class: "paid-head" },
       el("div", {}, el("h3", {}, "Latest sales"), el("p", { class: "note" }, "OpenSea data " + when(sales) + " · chains marked Live add new sales every 15s")),
@@ -542,123 +541,25 @@ async function loadNfts() {
   refreshLive();
 }
 
-// ---------- connect: 1-hour table, unlocked for 24h by a small support payment on Base ----------
-// The payment is a plain ETH transfer: no contract call, no approval, no signature.
-const PAY_TO = "0xc123845004bd6e542925Db155A517038ac47d56A";                   // Base address that receives support payments (set before publishing)
-const PAY_WEI = 10n ** 13n;            // 0.00001 ETH
-const PAY_LABEL = "0.00001 ETH";
-const BASE_CHAIN_ID = "0x2105";        // 8453
-const BASE_RPC = "https://mainnet.base.org";
-const UNLOCK_KEY = "salesUnlock";
-const UNLOCK_MS = 24 * 3600 * 1000;
-
-function unlockedUntil() {
-  try {
-    const u = JSON.parse(localStorage.getItem(UNLOCK_KEY));
-    return u && u.until > Date.now() ? u.until : 0;
-  } catch { return 0; }
-}
-
-// Checks on Base itself that the transaction succeeded, went to PAY_TO and paid enough.
-async function verifyPayment(hash, from) {
-  for (let i = 0; i < 40; i++) {
-    const [tx, rc] = await rpc(BASE_RPC, [["eth_getTransactionByHash", [hash]], ["eth_getTransactionReceipt", [hash]]]).catch(() => []);
-    if (rc) {
-      return rc.status === "0x1" && tx &&
-        tx.to?.toLowerCase() === PAY_TO.toLowerCase() &&
-        (!from || tx.from?.toLowerCase() === from.toLowerCase()) &&
-        BigInt(tx.value) >= PAY_WEI;
-    }
-    await new Promise(r => setTimeout(r, 3000));
-  }
-  return false;
-}
-
-// Did this wallet already pay in the last 24h (e.g. in another browser)? Read from Base via Blockscout.
-async function findRecentPayment(from) {
-  const since = Date.now() - UNLOCK_MS;
-  let url = `https://base.blockscout.com/api/v2/addresses/${PAY_TO}/transactions?filter=to`;
-  for (let page = 0; page < 5 && url; page++) {
-    const d = await getJSON(url);
-    for (const t of d.items || []) {
-      const time = Date.parse(t.timestamp);
-      if (time < since) return null;
-      if (t.from?.hash?.toLowerCase() === from.toLowerCase() && t.status === "ok" && BigInt(t.value) >= PAY_WEI)
-        return { hash: t.hash, until: time + UNLOCK_MS };
-    }
-    const n = d.next_page_params;
-    url = n ? `https://base.blockscout.com/api/v2/addresses/${PAY_TO}/transactions?filter=to&` + new URLSearchParams(n) : null;
-  }
-  return null;
-}
-
-let payStatus = "";
-function setStatus(t) { payStatus = t; document.getElementById("pay-status").textContent = t; }
-async function payAndUnlock() {
-  const eth = window.ethereum;
-  if (!eth) { return setStatus("No browser wallet found."); }
-  try {
-    setStatus("Connect your wallet…");
-    const [from] = await eth.request({ method: "eth_requestAccounts" });
-    setStatus("Checking for a payment in the last 24h…");
-    const paid = await findRecentPayment(from).catch(() => null);
-    if (paid) {
-      localStorage.setItem(UNLOCK_KEY, JSON.stringify(paid));
-      localStorage.removeItem(VIEW_KEY);
-      setStatus("");
-      return loadNfts();
-    }
-    try {
-      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BASE_CHAIN_ID }] });
-    } catch (e) {
-      if (e.code !== 4902) throw e;
-      await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: BASE_CHAIN_ID, chainName: "Base",
-        nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [BASE_RPC], blockExplorerUrls: ["https://basescan.org"] }] });
-    }
-    // Never send unless the wallet is really on Base (some wallets ignore or silently skip the switch).
-    const chainNow = await eth.request({ method: "eth_chainId" });
-    if (String(chainNow).toLowerCase() !== BASE_CHAIN_ID) {
-      return setStatus("Please switch your wallet to the Base network, then press Connect again. Nothing was sent.");
-    }
-    setStatus(`Confirm ${PAY_LABEL} on Base in your wallet…`);
-    const hash = await eth.request({ method: "eth_sendTransaction",
-      params: [{ from, to: PAY_TO, value: "0x" + PAY_WEI.toString(16), chainId: BASE_CHAIN_ID }] });
-    setStatus("Confirming on Base…");
-    if (!(await verifyPayment(hash, from))) return setStatus("Payment not confirmed. Nothing unlocked.");
-    localStorage.setItem(UNLOCK_KEY, JSON.stringify({ hash, until: Date.now() + UNLOCK_MS }));
-    localStorage.removeItem(VIEW_KEY);
-    setStatus("");
-  } catch (e) {
-    setStatus(e?.code === 4001 ? "Cancelled. Nothing paid." : "Error: " + (e?.message || e));
-  }
-  loadNfts();
-}
-
 const ago = t => {
   const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
   return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + (m % 60) + " min ago";
 };
 
-// Connected -> "Disconnect" (back to 24h). Paid but disconnected -> "Connect" again, no new payment.
-function updateConnect() {
-  const btn = document.getElementById("connect");
-  if (IS_EXT) return;
-  document.getElementById("refresh").hidden = !isConnected();
-  const on = isConnected();
+// "Latest Sales" opens the sales page, "← Back" returns to the start page.
+function updateViewButton() {
+  const btn = document.getElementById("sales-btn"), on = salesOpen();
+  document.getElementById("refresh").hidden = !on;
   btn.classList.toggle("big", !on);
-  if (on) btn.textContent = "Disconnect";
-  else btn.replaceChildren(el("span", { class: "connect-main" }, "Latest Sales"),
-    el("span", { class: "connect-sub" }, unlockedUntil() ? "Connect" : `Connect · ${PAY_LABEL}/day`));
+  btn.textContent = on ? "← Back" : "Latest Sales";
 }
-function onConnectClick() {
-  if (isConnected()) localStorage.setItem(VIEW_KEY, "1");              // disconnect
-  else if (unlockedUntil()) localStorage.removeItem(VIEW_KEY);        // reconnect, already paid today
-  else return payAndUnlock();
-  setStatus("");
+function onSalesClick() {
+  if (salesOpen()) localStorage.removeItem(VIEW_KEY);
+  else localStorage.setItem(VIEW_KEY, "sales");
   loadNfts();
 }
 
-// Paid page: reload the latest data files now (they are rebuilt every 15 minutes).
+// Sales page: reload the latest data files now (they are rebuilt every 15 minutes).
 async function onRefreshClick() {
   const btn = document.getElementById("refresh");
   btn.disabled = true; btn.textContent = "↻ Refreshing…";
@@ -678,11 +579,8 @@ setInterval(refreshSlow, SLOW_REFRESH_MS);
 setInterval(loadNfts, SLOW_REFRESH_MS);
 setInterval(refreshLive, LIVE_MS);
 {
-  const btn = document.getElementById("connect");
   document.getElementById("refresh").addEventListener("click", onRefreshClick);
-  if (IS_EXT) btn.addEventListener("click", () => window.open(SITE, "_blank", "noopener"));
-  else if (PAY_TO) btn.addEventListener("click", onConnectClick);
-  else { btn.disabled = true; btn.title = "Payments not set up yet"; }
+  document.getElementById("sales-btn").addEventListener("click", onSalesClick);
 }
 
 // ---------- light / dark mode ----------
