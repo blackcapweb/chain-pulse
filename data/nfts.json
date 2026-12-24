@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T00:03:43.306Z",
+  "updatedAt": "2026-12-24T00:18:10.507Z",
   "chains": {
     "ethereum": [
       {
@@ -9,7 +9,7 @@
         ],
         "name": "CryptoPunks",
         "image": "https://i2c.seadn.io/ethereum/41f13fa2cbb64d908a9add3243345bbc/f092b6ebf5bbfaca498a6135cad5a8/4bf092b6ebf5bbfaca498a6135cad5a8.png",
-        "volume": 713.4,
+        "volume": 713.3,
         "floor": 28.4,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
@@ -38,10 +38,24 @@
         "name": "PrePunks (Wrapped)",
         "image": "https://i2c.seadn.io/ethereum/02f824468dff4b24a833595a9e78a7bb/d304bc6186f75f8e5127c99744c6ed/3dd304bc6186f75f8e5127c99744c6ed.png",
         "volume": 32.62,
-        "floor": 1.874,
+        "floor": 1.878,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 6,
+        "flags": []
+      },
+      {
+        "slug": "mutant-ape-yacht-club",
+        "contracts": [
+          "0x60e4d786628fea6478f785a6d7e704777c86a7c6"
+        ],
+        "name": "Mutant Ape Yacht Club",
+        "image": "https://i2c.seadn.io/collection/mutant-ape-yacht-club/image/33dcf5ce12bc4760bf912a5b3f5979/f033dcf5ce12bc4760bf912a5b3f5979.png",
+        "volume": 20.09,
+        "floor": 0.9847,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 20,
         "flags": []
       },
       {
@@ -56,20 +70,6 @@
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 8,
-        "flags": []
-      },
-      {
-        "slug": "mutant-ape-yacht-club",
-        "contracts": [
-          "0x60e4d786628fea6478f785a6d7e704777c86a7c6"
-        ],
-        "name": "Mutant Ape Yacht Club",
-        "image": "https://i2c.seadn.io/collection/mutant-ape-yacht-club/image/33dcf5ce12bc4760bf912a5b3f5979/f033dcf5ce12bc4760bf912a5b3f5979.png",
-        "volume": 17.88,
-        "floor": 0.9869,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 18,
         "flags": []
       },
       {
@@ -108,7 +108,7 @@
         "name": "NORMIES",
         "image": "https://i2c.seadn.io/collection/normies/image_type_logo/fb1bf1579025540a26cb9b58aa1495/fafb1bf1579025540a26cb9b58aa1495.png",
         "volume": 9.92,
-        "floor": 0.33,
+        "floor": 0.3299,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 30,
@@ -136,7 +136,7 @@
         "name": "Doodles",
         "image": "https://i2c.seadn.io/collection/doodles-official/image/63a85a2900fdd4bfe8f34a444b72d3/e663a85a2900fdd4bfe8f34a444b72d3.jpeg",
         "volume": 6.898,
-        "floor": 0.3313,
+        "floor": 0.3504,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 18,
@@ -165,11 +165,11 @@
         ],
         "name": "DYLI",
         "image": "https://i2c.seadn.io/collection/dyli-base/image_type_logo/1fc919ccfd7f5263625aa0f0afb823/e11fc919ccfd7f5263625aa0f0afb823.jpeg",
-        "volume": 0.4483,
+        "volume": 0.4058,
         "floor": 0.1,
         "volumeSymbol": "ETH",
         "floorSymbol": "USDC",
-        "sales": 34,
+        "sales": 33,
         "flags": []
       },
       {
@@ -182,6 +182,20 @@
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 15,
+        "flags": []
+      },
+      {
+        "slug": "collector-crypt-base",
+        "contracts": [
+          "0x1ffd5353ae2f29758b811fa9f9146c1f59e6e9e7"
+        ],
+        "name": "Collector Crypt - Base",
+        "image": "https://i2c.seadn.io/collection/collector-crypt-base/image_type_logo/8a49960d6b1a662d09066e7a102d9e/6d8a49960d6b1a662d09066e7a102d9e.png",
+        "volume": 0.1846,
+        "floor": 11.26,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "USDC",
+        "sales": 11,
         "flags": []
       },
       {
@@ -199,20 +213,6 @@
         "flags": []
       },
       {
-        "slug": "collector-crypt-base",
-        "contracts": [
-          "0x1ffd5353ae2f29758b811fa9f9146c1f59e6e9e7"
-        ],
-        "name": "Collector Crypt - Base",
-        "image": "https://i2c.seadn.io/collection/collector-crypt-base/image_type_logo/8a49960d6b1a662d09066e7a102d9e/6d8a49960d6b1a662d09066e7a102d9e.png",
-        "volume": 0.1732,
-        "floor": 11.26,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "USDC",
-        "sales": 10,
-        "flags": []
-      },
-      {
         "slug": "okcomputers",
         "contracts": [
           "0xce2830932889c7fb5e5206287c43554e673dcc88"
@@ -220,10 +220,24 @@
         "name": "OK COMPUTERS",
         "image": "https://i2c.seadn.io/base/05d807397e5b420d8b9cc7cb8cb07a0d/549fb12b972ea6f3790a2965d31686/55549fb12b972ea6f3790a2965d31686.gif",
         "volume": 0.1,
-        "floor": 0.02604,
+        "floor": 0.02566,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 1,
+        "flags": []
+      },
+      {
+        "slug": "drvn-city-keijento",
+        "contracts": [
+          "0xa3c97f35faa2c5a696d7df275df4bf6dd6d6e0fb"
+        ],
+        "name": "DRVN City / Keijento",
+        "image": "https://i2c.seadn.io/collection/drvn-city-keijento/image_type_logo/d1de6eee3fc2ba7a9a416cf1cc6f8d/2ed1de6eee3fc2ba7a9a416cf1cc6f8d.png",
+        "volume": 0.0875,
+        "floor": 0.949,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 25,
         "flags": []
       },
       {
@@ -266,20 +280,6 @@
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 37,
-        "flags": []
-      },
-      {
-        "slug": "vrnouns",
-        "contracts": [
-          "0xbb56a9359df63014b3347585565d6f80ac6305fd"
-        ],
-        "name": "VRNouns",
-        "image": "https://i2c.seadn.io/collection/vrnouns/image_type_logo/1a9746577e8b9116d3837e0522524f/3e1a9746577e8b9116d3837e0522524f.png",
-        "volume": 0.05342,
-        "floor": 0.01422,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 4,
         "flags": []
       }
     ],
@@ -334,7 +334,7 @@
         "name": "Octocore",
         "image": "https://i2c.seadn.io/ink/3a3ceee77a9c36a48e7c6ce6182d2c97/c87320bca35ba29d05a2800c0224cc/8ec87320bca35ba29d05a2800c0224cc.png",
         "volume": 3.21,
-        "floor": 0.044,
+        "floor": 0.0419,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 107,
@@ -361,11 +361,11 @@
         ],
         "name": "THINKERS_",
         "image": "https://i2c.seadn.io/collection/thinkerclub/image_type_logo/80da1733031738b49c130608da1a73/5480da1733031738b49c130608da1a73.png",
-        "volume": 1.939,
-        "floor": 0.1543,
+        "volume": 1.792,
+        "floor": 0.1542,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 13,
+        "sales": 12,
         "flags": []
       },
       {
@@ -375,11 +375,11 @@
         ],
         "name": "SeesThrough",
         "image": "https://i2c.seadn.io/collection/seesthroughart/image_type_logo/1484e8667143efcb9b8d19db2a8aea/791484e8667143efcb9b8d19db2a8aea.jpeg",
-        "volume": 0.6642,
+        "volume": 0.6597,
         "floor": 0.014,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 362,
+        "sales": 359,
         "flags": [
           "new"
         ]
@@ -405,11 +405,11 @@
         ],
         "name": "Ink Hornet",
         "image": "https://i2c.seadn.io/collection/ink-hornet/image_type_logo/a455c9c5ec33729240b6e445a20373/fba455c9c5ec33729240b6e445a20373.png",
-        "volume": 0.2795,
+        "volume": 0.2664,
         "floor": 0.0055,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 48,
+        "sales": 45,
         "flags": []
       },
       {
@@ -435,11 +435,11 @@
         ],
         "name": "Yield Field Deeds",
         "image": "https://i2c.seadn.io/collection/yield-field-deeds/image_type_logo/635cb144d897b140bbbc5e198257e8/b2635cb144d897b140bbbc5e198257e8.png",
-        "volume": 5.11,
+        "volume": 4.451,
         "floor": 0.335,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 13,
+        "sales": 11,
         "flags": []
       },
       {
@@ -449,11 +449,11 @@
         ],
         "name": "Hooja",
         "image": "https://i2c.seadn.io/collection/hooja-881805162/image_type_logo/a7de84aa026269dd7d334c234c5feb/03a7de84aa026269dd7d334c234c5feb.png",
-        "volume": 3.804,
+        "volume": 3.974,
         "floor": 0.085,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 41,
+        "sales": 43,
         "flags": []
       },
       {
@@ -463,14 +463,28 @@
         ],
         "name": "Primals",
         "image": "https://i2c.seadn.io/collection/primalsrh/image_type_logo/72a94f5c80e53ec38a5bda16a28c5e/1072a94f5c80e53ec38a5bda16a28c5e.png",
-        "volume": 2.693,
-        "floor": 0.001097,
+        "volume": 2.728,
+        "floor": 0.00119,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 1547,
+        "sales": 1559,
         "flags": [
           "new"
         ]
+      },
+      {
+        "slug": "vaultlings",
+        "contracts": [
+          "0x23708e501cbeaa92f45183197c673fdabf993484"
+        ],
+        "name": "Vaultlings",
+        "image": "https://i2c.seadn.io/collection/vaultlings/image_type_logo/6a0cec1178833619a43659f44c970e/776a0cec1178833619a43659f44c970e.png",
+        "volume": 1.376,
+        "floor": 0.08531,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 16,
+        "flags": []
       },
       {
         "slug": "officialmutantape",
@@ -493,25 +507,11 @@
         ],
         "name": "Serpix",
         "image": "https://i2c.seadn.io/collection/onchainserpix/image_type_logo/382871a31287c4e6e4ce6a59bc610e/45382871a31287c4e6e4ce6a59bc610e.gif",
-        "volume": 1.337,
-        "floor": 0.002458,
+        "volume": 1.339,
+        "floor": 0.002459,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 964,
-        "flags": []
-      },
-      {
-        "slug": "vaultlings",
-        "contracts": [
-          "0x23708e501cbeaa92f45183197c673fdabf993484"
-        ],
-        "name": "Vaultlings",
-        "image": "https://i2c.seadn.io/collection/vaultlings/image_type_logo/6a0cec1178833619a43659f44c970e/776a0cec1178833619a43659f44c970e.png",
-        "volume": 1.291,
-        "floor": 0.08691,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 15,
+        "sales": 965,
         "flags": []
       },
       {
@@ -579,7 +579,7 @@
         ],
         "name": "Chainworks: OpenSea x BNB",
         "image": "https://i2c.seadn.io/collection/chainworks-opensea-x-bnb/image_type_logo/1051b99abd9145497b1110ada91a5d/bf1051b99abd9145497b1110ada91a5d.png",
-        "volume": 0.2643,
+        "volume": 0.2641,
         "floor": 0.01989,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -593,7 +593,7 @@
         ],
         "name": "BNB Yello Genesis",
         "image": "https://i2c.seadn.io/collection/bnb-yello-genesis-821921064/image_type_logo/93903ac205a7d77ce95b871fe3b89c/ae93903ac205a7d77ce95b871fe3b89c.png",
-        "volume": 0.05763,
+        "volume": 0.05758,
         "floor": 0.0011,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -609,7 +609,7 @@
         ],
         "name": "GOAT PUNK",
         "image": "https://i2c.seadn.io/bsc/0x19ed0aa07929d205967c4b7d1b8e57b695e9f80b/30a4349936d69e62a36c42fbd95201/ab30a4349936d69e62a36c42fbd95201.png",
-        "volume": 0.02154,
+        "volume": 0.02152,
         "floor": 0.01762,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -623,7 +623,7 @@
         ],
         "name": "Aerohood",
         "image": "https://i2c.seadn.io/collection/aerohood-206737155/image_type_logo/5a6a8e1008eb10a12ea3c5726b143e/b85a6a8e1008eb10a12ea3c5726b143e.png",
-        "volume": 0.01356,
+        "volume": 0.01355,
         "floor": 0.00033,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
