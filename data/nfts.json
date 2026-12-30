@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:03:36.344Z",
+  "updatedAt": "2026-12-30T02:18:19.051Z",
   "chains": {
     "ethereum": [
       {
@@ -17,6 +17,20 @@
         "flags": []
       },
       {
+        "slug": "mutant-ape-yacht-club",
+        "contracts": [
+          "0x60e4d786628fea6478f785a6d7e704777c86a7c6"
+        ],
+        "name": "Mutant Ape Yacht Club",
+        "image": "https://i2c.seadn.io/collection/mutant-ape-yacht-club/image/33dcf5ce12bc4760bf912a5b3f5979/f033dcf5ce12bc4760bf912a5b3f5979.png",
+        "volume": 34.4,
+        "floor": 1.04,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 29,
+        "flags": []
+      },
+      {
         "slug": "boredapeyachtclub",
         "contracts": [
           "0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d"
@@ -28,20 +42,6 @@
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 5,
-        "flags": []
-      },
-      {
-        "slug": "mutant-ape-yacht-club",
-        "contracts": [
-          "0x60e4d786628fea6478f785a6d7e704777c86a7c6"
-        ],
-        "name": "Mutant Ape Yacht Club",
-        "image": "https://i2c.seadn.io/collection/mutant-ape-yacht-club/image/33dcf5ce12bc4760bf912a5b3f5979/f033dcf5ce12bc4760bf912a5b3f5979.png",
-        "volume": 33.1,
-        "floor": 1.04,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 28,
         "flags": []
       },
       {
@@ -65,11 +65,11 @@
         ],
         "name": "ITIA Genesis",
         "image": "https://i2c.seadn.io/collection/itiagenesis/image_type_logo/67521972f218a04fea87d9b370f2b7/1567521972f218a04fea87d9b370f2b7.png",
-        "volume": 27.63,
+        "volume": 27.79,
         "floor": 0.08499,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 1440,
+        "sales": 1442,
         "flags": []
       },
       {
@@ -80,7 +80,7 @@
         "name": "sorry about your face",
         "image": "https://i2c.seadn.io/ethereum/0xfffb555aa99c740b9870b2e5669e7158d2bb6c78/c981d72da23cf39a486d298fe7c7fe/d2c981d72da23cf39a486d298fe7c7fe.png",
         "volume": 23.65,
-        "floor": 0.02996,
+        "floor": 0.02826,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 542,
@@ -95,28 +95,14 @@
         ],
         "name": "Bad Habits",
         "image": "https://raw2.seadn.io/ethereum/2ce340617b733050b50cb4112311c7a2/51a4a16add78f1161ca9421d45c110/e351a4a16add78f1161ca9421d45c110.svg",
-        "volume": 15.06,
-        "floor": 0.11,
+        "volume": 14.92,
+        "floor": 0.111,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 145,
+        "sales": 144,
         "flags": [
           "new"
         ]
-      },
-      {
-        "slug": "moonbirds",
-        "contracts": [
-          "0x23581767a106ae21c074b2276d25e5c3e136a68b"
-        ],
-        "name": "Moonbirds",
-        "image": "https://i2c.seadn.io/admin-uploads/8a589d8d6f4e5ffd1200a47be25783/678a589d8d6f4e5ffd1200a47be25783.png",
-        "volume": 14.93,
-        "floor": 0.5409,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 26,
-        "flags": []
       },
       {
         "slug": "thememes6529",
@@ -125,11 +111,25 @@
         ],
         "name": "The Memes by 6529",
         "image": "https://i2c.seadn.io/ethereum/a5f5e2ad68544bb6b9e44ca60c100883/73c42207ea4d7dc1bb6ed5c0b01243/8573c42207ea4d7dc1bb6ed5c0b01243.jpeg",
-        "volume": 14.62,
+        "volume": 14.51,
         "floor": 0.04801,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 36,
+        "sales": 33,
+        "flags": []
+      },
+      {
+        "slug": "moonbirds",
+        "contracts": [
+          "0x23581767a106ae21c074b2276d25e5c3e136a68b"
+        ],
+        "name": "Moonbirds",
+        "image": "https://i2c.seadn.io/admin-uploads/8a589d8d6f4e5ffd1200a47be25783/678a589d8d6f4e5ffd1200a47be25783.png",
+        "volume": 9.603,
+        "floor": 0.54,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 18,
         "flags": []
       },
       {
@@ -155,11 +155,11 @@
         ],
         "name": "Book Games by VeeFriends",
         "image": "https://i2c.seadn.io/admin-uploads/61366691b607f4afc05d5202467d9e/7761366691b607f4afc05d5202467d9e.png",
-        "volume": 2.487,
-        "floor": 0.04532,
+        "volume": 1.552,
+        "floor": 0.04484,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 53,
+        "sales": 28,
         "flags": []
       },
       {
@@ -183,11 +183,11 @@
         ],
         "name": "Regenerates",
         "image": "https://i2c.seadn.io/base/1b5f5822131846c2b9f63ea80780a4e3/65c95590007d42f2e4aa5fd16e3eea/b565c95590007d42f2e4aa5fd16e3eea.jpeg",
-        "volume": 0.5679,
+        "volume": 0.6579,
         "floor": 0.075,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 7,
+        "sales": 8,
         "flags": []
       },
       {
@@ -252,7 +252,7 @@
         "name": "OK COMPUTERS",
         "image": "https://i2c.seadn.io/base/05d807397e5b420d8b9cc7cb8cb07a0d/549fb12b972ea6f3790a2965d31686/55549fb12b972ea6f3790a2965d31686.gif",
         "volume": 0.1388,
-        "floor": 0.03001,
+        "floor": 0.03089,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 6,
@@ -368,7 +368,7 @@
         "name": "InkHoppers",
         "image": "https://i2c.seadn.io/ink/655f947757633be893c2c972c25244df/8a66684f7a3622e92851e6daae2260/2c8a66684f7a3622e92851e6daae2260.jpeg",
         "volume": 1.381,
-        "floor": 0.0039,
+        "floor": 0.00149,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 839,
@@ -399,11 +399,11 @@
         ],
         "name": "CIRC Tickets",
         "image": "https://i2c.seadn.io/collection/circ-tickets/image_type_logo/e821476e9d92a538e6ec1025ed75d1/57e821476e9d92a538e6ec1025ed75d1.jpeg",
-        "volume": 0.879,
+        "volume": 0.8764,
         "floor": 0.01484,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 1096,
+        "sales": 1094,
         "flags": [
           "new"
         ]
@@ -432,7 +432,7 @@
         "name": "Mantas of the Deep Lit",
         "image": "https://i2c.seadn.io/ink/ecfe58e5303733199f7f1756d80ff070/341e318fe8aae57b917dcc48907875/bf341e318fe8aae57b917dcc48907875.jpeg",
         "volume": 0.5379,
-        "floor": 0.016,
+        "floor": 0.0145,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 28,
@@ -449,11 +449,11 @@
         ],
         "name": "GRUBZ",
         "image": "https://i2c.seadn.io/collection/grubz-562418686/image_type_logo/2bb403d727b45006d0c50dfc2facc3/aa2bb403d727b45006d0c50dfc2facc3.png",
-        "volume": 4.396,
+        "volume": 4.254,
         "floor": 0.0055,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 448,
+        "sales": 435,
         "flags": [
           "new"
         ]
@@ -465,11 +465,11 @@
         ],
         "name": "Hooja",
         "image": "https://i2c.seadn.io/collection/hooja-881805162/image_type_logo/a7de84aa026269dd7d334c234c5feb/03a7de84aa026269dd7d334c234c5feb.png",
-        "volume": 3.863,
-        "floor": 0.1365,
+        "volume": 3.973,
+        "floor": 0.135,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 29,
+        "sales": 30,
         "flags": []
       },
       {
@@ -493,11 +493,11 @@
         ],
         "name": "pyopyopyopyo",
         "image": "https://i2c.seadn.io/collection/pyopyopyopyo-13242225/image_type_logo/6b7385348bbe1bf7cea1d9565f0955/676b7385348bbe1bf7cea1d9565f0955.png",
-        "volume": 3.111,
-        "floor": 0.02095,
+        "volume": 3.1,
+        "floor": 0.02089,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 166,
+        "sales": 165,
         "flags": []
       },
       {
@@ -522,7 +522,7 @@
         "name": "Grimveil",
         "image": "https://i2c.seadn.io/collection/grimveil-921182959/image_type_logo/dcd44d191f91305f344a6009a0d057/e9dcd44d191f91305f344a6009a0d057.jpeg",
         "volume": 1.898,
-        "floor": 0.004495,
+        "floor": 0.004411,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 316,
@@ -607,7 +607,7 @@
         ],
         "name": "PunkyKongz",
         "image": "https://i2c.seadn.io/bsc/0x5101e55fb32b1e55ccfff8307cc3f54baf28ed42/7002ce1076a4a953b42faa9a5af01f/a87002ce1076a4a953b42faa9a5af01f.jpeg",
-        "volume": 0.06973,
+        "volume": 0.06984,
         "floor": null,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
@@ -621,7 +621,7 @@
         ],
         "name": "MANEKINEKO NFT",
         "image": "https://i2c.seadn.io/bsc/0x5add3ef02f9d0810a8936806e48eaad958ec0b77/71d42bc775137fc88365eb528ffb90/7e71d42bc775137fc88365eb528ffb90.png",
-        "volume": 0.0475,
+        "volume": 0.04758,
         "floor": 0.1498,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
