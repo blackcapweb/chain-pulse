@@ -15,7 +15,7 @@ const CHAINS = [
   { id: "bitcoin", icon: "bitcoin",   name: "Bitcoin",         color: "#f7931a", llama: "bitcoin" },
 ];
 // Column 3 (NFT) shows these chains
-const NFT_CHAINS = ["ethereum", "base", "ink", "robinhood", "bnb"];
+const NFT_CHAINS = ["ink", "ethereum", "base", "robinhood", "bnb"];
 
 const GAS_REFRESH_MS = 15_000;
 const SLOW_REFRESH_MS = 5 * 60_000;
@@ -350,7 +350,6 @@ function renderChains() {
 const VIEW_KEY = "view";
 const salesOpen = () => localStorage.getItem(VIEW_KEY) === "sales";
 const nftChains = () => NFT_CHAINS.map(id => CHAINS.find(c => c.id === id));
-const salesChains = () => [...nftChains()].sort((x, y) => (y.id === "ink") - (x.id === "ink")); // sales page: Ink first, then the usual order
 const chainCard = (c, ...kids) => el("div", { class: "card", style: "--c:" + c.color }, ...kids);
 
 // Top 10 collections of the last 24h for one chain (free page, and right column of the sales page)
@@ -537,7 +536,7 @@ async function loadNfts() {
     el("div", { class: "paid-head" },
       el("div", {}, el("h3", {}, "Latest sales"), el("p", { class: "note" }, "OpenSea data " + when(sales) + " · chains marked Live add new sales every 15s")),
       el("div", {}, el("h3", {}, "Top of the last 24h"), el("p", { class: "note" }, "Updated " + when(data)))),
-    ...salesChains().map(c => el("div", { class: "paid-row" },
+    ...nftChains().map(c => el("div", { class: "paid-row" },
       saleCard(c, salesFor(c.id)), nftCard(c, data.chains?.[c.id]))));
   refreshLive();
 }
