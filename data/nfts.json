@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T15:18:16.466Z",
+  "updatedAt": "2026-12-31T15:33:29.784Z",
   "chains": {
     "ethereum": [
       {
@@ -37,11 +37,11 @@
         ],
         "name": "Mutant Ape Yacht Club",
         "image": "https://i2c.seadn.io/collection/mutant-ape-yacht-club/image/33dcf5ce12bc4760bf912a5b3f5979/f033dcf5ce12bc4760bf912a5b3f5979.png",
-        "volume": 28.67,
+        "volume": 30.48,
         "floor": 1.037,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 24,
+        "sales": 25,
         "flags": []
       },
       {
@@ -52,24 +52,10 @@
         "name": "Pudgy Penguins",
         "image": "https://i2c.seadn.io/collection/pudgypenguins/image/f489fb69fd11886b468c0f7ff1376c/cdf489fb69fd11886b468c0f7ff1376c.png",
         "volume": 21.42,
-        "floor": 2.238,
+        "floor": 2.237,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 9,
-        "flags": []
-      },
-      {
-        "slug": "azuki",
-        "contracts": [
-          "0xed5af388653567af2f388e6224dc7c4b3241c544"
-        ],
-        "name": "Azuki",
-        "image": "https://i2c.seadn.io/collection/azuki/image/d62d4b9df96c961712b03f41c4231c/4dd62d4b9df96c961712b03f41c4231c.jpeg",
-        "volume": 21.17,
-        "floor": 0.6238,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 18,
         "flags": []
       },
       {
@@ -136,10 +122,24 @@
         "name": "Moonbirds",
         "image": "https://i2c.seadn.io/admin-uploads/8a589d8d6f4e5ffd1200a47be25783/678a589d8d6f4e5ffd1200a47be25783.png",
         "volume": 10.88,
-        "floor": 0.49,
+        "floor": 0.508,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 19,
+        "flags": []
+      },
+      {
+        "slug": "argonauts",
+        "contracts": [
+          "0x387c41b0b2f1128de44db1bcf8baad085f26392c"
+        ],
+        "name": "Argonauts",
+        "image": "https://i2c.seadn.io/collection/argonauts/image_type_logo/8c1f7d6949c6b5a6e68e661bfd0216/948c1f7d6949c6b5a6e68e661bfd0216.png",
+        "volume": 10.07,
+        "floor": 0.2682,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 23,
         "flags": []
       }
     ],
@@ -166,7 +166,7 @@
         "name": "Book Games by VeeFriends",
         "image": "https://i2c.seadn.io/admin-uploads/61366691b607f4afc05d5202467d9e/7761366691b607f4afc05d5202467d9e.png",
         "volume": 0.6689,
-        "floor": 0.04089,
+        "floor": 0.04069,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 17,
@@ -180,7 +180,7 @@
         "name": "Regenerates",
         "image": "https://i2c.seadn.io/base/1b5f5822131846c2b9f63ea80780a4e3/65c95590007d42f2e4aa5fd16e3eea/b565c95590007d42f2e4aa5fd16e3eea.jpeg",
         "volume": 0.6188,
-        "floor": 0.0739,
+        "floor": 0.0738,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 5,
@@ -205,28 +205,14 @@
         ],
         "name": "Zapper x OpenSea: All Aboard",
         "image": "https://i2c.seadn.io/collection/zappermint/image_type_logo/ef2db38e9eb16f792a5f0519944755/2def2db38e9eb16f792a5f0519944755.png",
-        "volume": 0.3335,
-        "floor": 0.00105,
+        "volume": 0.3346,
+        "floor": 0.001248,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 2015,
+        "sales": 2027,
         "flags": [
           "new"
         ]
-      },
-      {
-        "slug": "gribbits",
-        "contracts": [
-          "0x38b7446dd746a98a101ec0bf1a0717784c4dc69f"
-        ],
-        "name": "GRiBBiTS",
-        "image": "https://i2c.seadn.io/collection/gribbits/image_type_logo/555951cacc96740f23398c86e29e95/a2555951cacc96740f23398c86e29e95.png",
-        "volume": 0.3171,
-        "floor": 0.03989,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 8,
-        "flags": []
       },
       {
         "slug": "vrnouns",
@@ -235,7 +221,7 @@
         ],
         "name": "VRNouns",
         "image": "https://i2c.seadn.io/collection/vrnouns/image_type_logo/1a9746577e8b9116d3837e0522524f/3e1a9746577e8b9116d3837e0522524f.png",
-        "volume": 0.3016,
+        "volume": 0.301,
         "floor": 0.01422,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
@@ -257,17 +243,31 @@
         "flags": []
       },
       {
+        "slug": "gribbits",
+        "contracts": [
+          "0x38b7446dd746a98a101ec0bf1a0717784c4dc69f"
+        ],
+        "name": "GRiBBiTS",
+        "image": "https://i2c.seadn.io/collection/gribbits/image_type_logo/555951cacc96740f23398c86e29e95/a2555951cacc96740f23398c86e29e95.png",
+        "volume": 0.2571,
+        "floor": 0.03969,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 7,
+        "flags": []
+      },
+      {
         "slug": "onchain-gaias",
         "contracts": [
           "0xa449b4f43d9a33fcdcf397b9cc7aa909012709fd"
         ],
         "name": "onchain gaias",
         "image": "https://i2c.seadn.io/collection/onchain-gaias/image_type_logo/6f40a69ac7bf1061fa842406b063b6/796f40a69ac7bf1061fa842406b063b6.jpeg",
-        "volume": 0.2053,
-        "floor": 0.0088,
+        "volume": 0.2141,
+        "floor": 0.008994,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 23,
+        "sales": 24,
         "flags": []
       },
       {
@@ -294,7 +294,7 @@
         "name": "QUOTRONS",
         "image": "https://i2c.seadn.io/collection/quotrons-54346622/image_type_logo/80c2d3e1b2026a8839aa3493a48ddc/4480c2d3e1b2026a8839aa3493a48ddc.png",
         "volume": 16.06,
-        "floor": 2.28,
+        "floor": 2.277,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 7,
@@ -401,36 +401,34 @@
         ]
       },
       {
-        "slug": "circ-ticzzz",
-        "contracts": [
-          "0x40f84d2453d061d76dce433d0f0eeafff1d836a6"
-        ],
-        "name": "CIRC Tickets",
-        "image": "https://i2c.seadn.io/collection/circ-ticket/image_type_logo/f710bf29f065eca909f2e0ebf2e99e/14f710bf29f065eca909f2e0ebf2e99e.jpeg",
-        "volume": 0.6798,
-        "floor": 0.0003,
-        "volumeSymbol": "ETH",
-        "floorSymbol": "ETH",
-        "sales": 338,
-        "flags": [
-          "new"
-        ]
-      },
-      {
         "slug": "swippy",
         "contracts": [
           "0xb69ccc9f8673a056d23888b9890fa69a818dd2f1"
         ],
         "name": "Swippy",
         "image": "https://i2c.seadn.io/collection/swippy/image_type_logo/2714570c6090b3d63bacd4540c9d4f/592714570c6090b3d63bacd4540c9d4f.gif",
-        "volume": 0.6714,
-        "floor": 0.000289,
+        "volume": 0.6724,
+        "floor": 0.000287,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 2813,
+        "sales": 2818,
         "flags": [
           "new"
         ]
+      },
+      {
+        "slug": "orcsonink",
+        "contracts": [
+          "0x1caf206358ccf6f4afb2ccc0fdbd275cdc8ed106"
+        ],
+        "name": "Orcs on Ink",
+        "image": "https://i2c.seadn.io/collection/orcsonink/image_type_logo/8ec127c01c40026c9fba056db2bb21/1e8ec127c01c40026c9fba056db2bb21.png",
+        "volume": 0.6487,
+        "floor": 0.01769,
+        "volumeSymbol": "ETH",
+        "floorSymbol": "ETH",
+        "sales": 51,
+        "flags": []
       }
     ],
     "robinhood": [
@@ -441,11 +439,11 @@
         ],
         "name": "Flip Banana",
         "image": "https://i2c.seadn.io/collection/flip-banana-383337610/image_type_logo/3d802454cb9112aaaddf4186df19ec/0d3d802454cb9112aaaddf4186df19ec.png",
-        "volume": 4.591,
-        "floor": 0.00208,
+        "volume": 4.595,
+        "floor": 0.00207,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 4908,
+        "sales": 4910,
         "flags": [
           "new"
         ]
@@ -485,8 +483,8 @@
         ],
         "name": "TMO: Initiates",
         "image": "https://i2c.seadn.io/collection/tmo-initiates-337079320/image_type_logo/9150486263fd98c3b351d058976eb1/6f9150486263fd98c3b351d058976eb1.png",
-        "volume": 1.771,
-        "floor": 0.027,
+        "volume": 1.767,
+        "floor": 0.0269,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
         "sales": 51,
@@ -555,11 +553,11 @@
         ],
         "name": "GRUBZ",
         "image": "https://i2c.seadn.io/collection/grubz-562418686/image_type_logo/2bb403d727b45006d0c50dfc2facc3/aa2bb403d727b45006d0c50dfc2facc3.png",
-        "volume": 0.8071,
+        "volume": 0.8131,
         "floor": 0.00628,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 115,
+        "sales": 116,
         "flags": []
       },
       {
@@ -569,11 +567,11 @@
         ],
         "name": "Grimveil",
         "image": "https://i2c.seadn.io/collection/grimveil-921182959/image_type_logo/dcd44d191f91305f344a6009a0d057/e9dcd44d191f91305f344a6009a0d057.jpeg",
-        "volume": 0.8054,
-        "floor": 0.004232,
+        "volume": 0.8104,
+        "floor": 0.004318,
         "volumeSymbol": "ETH",
         "floorSymbol": "ETH",
-        "sales": 185,
+        "sales": 186,
         "flags": []
       }
     ],
@@ -585,7 +583,7 @@
         ],
         "name": "Agentic Mining Codex",
         "image": "https://i2c.seadn.io/bsc/0xfcaf9525d9b5bd92fa573bf4422925cc966255a9/e2ba716d8fbf23ee224367c6c181b9/35e2ba716d8fbf23ee224367c6c181b9.png",
-        "volume": 0.2871,
+        "volume": 0.2919,
         "floor": 0.7,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -599,7 +597,7 @@
         ],
         "name": "Agentic Mining Grok",
         "image": "https://i2c.seadn.io/bsc/0x1e178ea6072df282039ee4f47836597593f0a4e9/fd10fab1db59a34ee585c31bbf4fb0/54fd10fab1db59a34ee585c31bbf4fb0.png",
-        "volume": 0.1436,
+        "volume": 0.146,
         "floor": 0.67,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -613,7 +611,7 @@
         ],
         "name": "Chainworks: OpenSea x BNB",
         "image": "https://i2c.seadn.io/collection/chainworks-opensea-x-bnb/image_type_logo/1051b99abd9145497b1110ada91a5d/bf1051b99abd9145497b1110ada91a5d.png",
-        "volume": 0.03507,
+        "volume": 0.03554,
         "floor": 0.01899,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -627,7 +625,7 @@
         ],
         "name": "Gooodfellas Binions",
         "image": "https://i2c.seadn.io/bsc/0x59b39a2092cda9c590b1576ee5aa204a487e46e6/58c9476bddeeb68ade15f8f026d85b/f258c9476bddeeb68ade15f8f026d85b.jpeg",
-        "volume": 0.01149,
+        "volume": 0.01168,
         "floor": 0.0396,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
@@ -641,7 +639,7 @@
         ],
         "name": "BNB Punks",
         "image": "https://i2c.seadn.io/collection/bnb-punks-472911142/image_type_logo/5ff4e4515a2c85c85071c0253d130b/fe5ff4e4515a2c85c85071c0253d130b.png",
-        "volume": 0.007548,
+        "volume": 0.007662,
         "floor": 0.0003595,
         "volumeSymbol": "ETH",
         "floorSymbol": "BNB",
